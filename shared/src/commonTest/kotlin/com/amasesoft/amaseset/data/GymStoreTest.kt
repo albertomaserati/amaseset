@@ -1,6 +1,7 @@
 package com.amasesoft.amaseset.data
 
 import com.amasesoft.amaseset.domain.Exercise
+import com.amasesoft.amaseset.domain.ExerciseKind
 import com.amasesoft.amaseset.domain.ExerciseLimits
 import com.amasesoft.amaseset.domain.MAX_EXERCISES_PER_ROUTINE
 import com.amasesoft.amaseset.domain.MAX_ROUTINES
@@ -242,4 +243,81 @@ class GymStoreTest {
         assertEquals(ExerciseLimits.DEFAULT_INCREMENT_HALF_KG, ex.incrementHalfKg)
         assertEquals(3L, store.selectedRoutine?.id)
     }
+
+    // region Exercise kinds
+
+    @Test
+    fun decodesTheCurrentFileFormatAsRepetitionExercises() {
+        // A gym.json as written before the exercise kinds existed (every field of that version).
+        val json = """
+            {"schemaVersion":1,"nextId":6,"routines":[{"id":1,"name":"Giorno A","exercises":[
+              {"id":2,"name":"Panca","description":"Manubri","sets":4,"reps":8,"weightHalfKg":29,
+               "progression":"Increase","incrementHalfKg":4},
+              {"id":3,"name":"Trazioni","description":"","sets":3,"reps":10,"weightHalfKg":null,
+               "progression":"Repeat","incrementHalfKg":4}
+            ]}],"selectedRoutineId":1}
+        """.trimIndent()
+        val store = StorageJson.decodeFromString(GymStore.serializer(), json)
+        val (panca, trazioni) = store.routines.single().exercises
+        assertEquals(
+            Exercise(2, "Panca", "Manubri", 4, 8, 29, Progression.Increase, 4, kind = ExerciseKind.Reps),
+            panca,
+        )
+        assertEquals(ExerciseKind.Reps, trazioni.kind)
+        assertNull(trazioni.workoutId)
+        assertEquals(ExerciseLimits.DEFAULT_PREPARE_SECONDS, trazioni.prepareSeconds)
+        assertEquals(33, panca.nextWeightHalfKg)
+        // Round trip with the new fields.
+        val timed = Exercise(7, "Plank", kind = ExerciseKind.Timed, sets = 3, durationSeconds = 45, restSeconds = 15)
+        val linked = Exercise(8, "Tabata", kind = ExerciseKind.Workout, workoutId = 12)
+        val withKinds = store.copy(routines = store.routines.map { it.copy(exercises = it.exercises + timed + linked) })
+        val encoded = StorageJson.encodeToString(GymStore.serializer(), withKinds)
+        assertEquals(withKinds, StorageJson.decodeFromString(GymStore.serializer(), encoded))
+    }
+
+    @Test
+    fun duplicateKeepsTimedExercisesAndWorkoutLinks() {
+        val timed = Exercise(0, "Plank", kind = ExerciseKind.Timed, sets = 3, durationSeconds = 45, restSeconds = 15, prepareSeconds = 5)
+        val linked = Exercise(0, "Tabata", kind = ExerciseKind.Workout, workoutId = 12)
+        val store = GymStore().withRoutine("A").withExercise(1, timed).withExercise(1, linked)
+        val (copy, result) = store.duplicateRoutine(1, "copia")
+        val copied = copy.routines.first { it.id == (result as GymResult.Saved).id }.exercises
+        assertEquals(listOf(ExerciseKind.Timed, ExerciseKind.Workout), copied.map { it.kind })
+        assertEquals(timed.copy(id = copied[0].id), copied[0])
+        // Still a link to the same workout, not a copy of it.
+        assertEquals(12L, copied[1].workoutId)
+        assertTrue(copied.none { c -> store.routines[0].exercises.any { it.id == c.id } })
+        assertEquals(2, copy.routinesUsingWorkout(12))
+    }
+
+    @Test
+    fun countsTheRoutinesUsingAWorkout() {
+        val link = { id: Long -> Exercise(0, "T", kind = ExerciseKind.Workout, workoutId = id) }
+        val store = GymStore().withRoutine("A").withRoutine("B").withRoutine("C")
+            .withExercise(1, link(5)).withExercise(1, link(5)) // twice in the same routine: one routine
+            .withExercise(2, link(5))
+            .withExercise(3, link(6))
+            // A repetition exercise never counts, whatever its (unused) workoutId.
+            .withExercise(3, Exercise(0, "Panca", workoutId = 5))
+        assertEquals(2, store.routinesUsingWorkout(5))
+        assertEquals(1, store.routinesUsingWorkout(6))
+        assertEquals(0, store.routinesUsingWorkout(7))
+        assertEquals(0, GymStore().routinesUsingWorkout(5))
+    }
+
+    @Test
+    fun progressionOfTimedAndLinkedExercises() {
+        val store = GymStore().withRoutine("A")
+            .withExercise(1, Exercise(0, "Plank", kind = ExerciseKind.Timed))
+            .withExercise(1, Exercise(0, "Tabata", kind = ExerciseKind.Workout, workoutId = 1))
+        val toggled = store.toggleProgression(2).toggleProgression(3)
+        // Timed: A/R works (a reminder) but there is nothing to apply.
+        assertEquals(Progression.Increase, toggled.exercise(2)!!.progression)
+        assertNull(toggled.exercise(2)!!.nextWeightHalfKg)
+        assertNull(toggled.applyIncrease(2).second)
+        // Workout: no A/R at all.
+        assertEquals(Progression.Repeat, toggled.exercise(3)!!.progression)
+    }
+
+    // endregion
 }

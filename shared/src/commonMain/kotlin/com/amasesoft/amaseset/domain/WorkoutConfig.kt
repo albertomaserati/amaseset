@@ -83,14 +83,19 @@ data class WorkoutConfig(
 ) {
     val isAdvanced: Boolean get() = plan is CyclePlan.Custom
 
-    /** Clamps every value into [Limits], so that a config is always runnable. */
-    fun sanitized(): WorkoutConfig = copy(
+    /**
+     * Clamps every value into [Limits], so that a config is always runnable.
+     *
+     * @param workSeconds allowed work duration: the editor's [Limits.workSeconds] by default;
+     *   the run screen passes [Limits.runnableWorkSeconds], which also covers timed gym exercises.
+     */
+    fun sanitized(workSeconds: IntRange = Limits.workSeconds): WorkoutConfig = copy(
         prepareSeconds = prepareSeconds.coerceIn(Limits.prepareSeconds),
         sets = sets.coerceIn(Limits.sets),
         restBetweenSetsSeconds = restBetweenSetsSeconds.coerceIn(Limits.restSeconds),
         plan = when (plan) {
             is CyclePlan.Uniform -> plan.copy(
-                workSeconds = plan.workSeconds.coerceIn(Limits.workSeconds),
+                workSeconds = plan.workSeconds.coerceIn(workSeconds),
                 restSeconds = plan.restSeconds.coerceIn(Limits.restSeconds),
                 count = plan.count.coerceIn(Limits.cycles),
             )
@@ -99,7 +104,7 @@ data class WorkoutConfig(
                 cycles = plan.cycles.take(Limits.cycles.last).map {
                     it.copy(
                         name = it.name.take(Limits.NAME_MAX_LENGTH),
-                        workSeconds = it.workSeconds.coerceIn(Limits.workSeconds),
+                        workSeconds = it.workSeconds.coerceIn(workSeconds),
                         restSeconds = it.restSeconds.coerceIn(Limits.restSeconds),
                     )
                 },
@@ -116,6 +121,9 @@ data class WorkoutConfig(
     object Limits {
         val prepareSeconds = 0..600
         val workSeconds = 1..3600
+
+        /** What the run screen accepts: up to 3 hours, for timed gym exercises ([ExerciseLimits.durationSeconds]). */
+        val runnableWorkSeconds = 1..3 * 3600
         val restSeconds = 0..3600
         val cycles = 1..50
         val sets = 1..30

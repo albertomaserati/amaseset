@@ -44,7 +44,7 @@ class RunViewModel(
     private val tickInterval: Duration = 50.milliseconds,
 ) : ViewModel() {
 
-    private val timeline = WorkoutTimeline(WorkoutPlanner.steps(config.sanitized()))
+    private val timeline = WorkoutTimeline(WorkoutPlanner.steps(config.sanitized(WorkoutConfig.Limits.runnableWorkSeconds)))
     private val reducer = RunReducer(timeline)
     private val clock = ElapsedClock(timeSource)
 

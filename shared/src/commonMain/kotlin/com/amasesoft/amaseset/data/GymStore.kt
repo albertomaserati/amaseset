@@ -1,6 +1,7 @@
 package com.amasesoft.amaseset.data
 
 import com.amasesoft.amaseset.domain.Exercise
+import com.amasesoft.amaseset.domain.ExerciseKind
 import com.amasesoft.amaseset.domain.ExerciseLimits
 import com.amasesoft.amaseset.domain.MAX_EXERCISES_PER_ROUTINE
 import com.amasesoft.amaseset.domain.MAX_ROUTINES
@@ -17,7 +18,9 @@ import kotlinx.serialization.Serializable
  * - [selectedRoutineId] is the last routine shown in the tab, restored on next launch. It lives
  *   here (not in `settings.json`) so that deleting a routine and fixing the selection is a
  *   single atomic write.
- * - [schemaVersion] allows future migrations; new fields must have defaults.
+ * - [schemaVersion] allows future migrations; new fields must have defaults. The exercise kinds
+ *   (timed, linked workout) were added as defaulted fields of [Exercise], so version 1 files
+ *   still decode (as repetition exercises) and the version did not change.
  */
 @Serializable
 data class GymStore(
@@ -60,6 +63,14 @@ internal fun GymStore.routineOf(exerciseId: Long): Routine? =
 
 internal fun GymStore.exercise(exerciseId: Long): Exercise? =
     routines.firstNotNullOfOrNull { routine -> routine.exercises.firstOrNull { it.id == exerciseId } }
+
+/**
+ * Number of routines with at least one exercise linked to the saved workout [workoutId]
+ * (shown before deleting that workout).
+ */
+fun GymStore.routinesUsingWorkout(workoutId: Long): Int = routines.count { routine ->
+    routine.exercises.any { it.kind == ExerciseKind.Workout && it.workoutId == workoutId }
+}
 
 // Pure operations, unit tested; the repository runs them inside DataStore.updateData, so the
 // checks (limits, unique names) and the write are atomic.
@@ -165,8 +176,9 @@ internal fun GymStore.moveExercise(exerciseId: Long, offset: Int): GymStore = ma
     list.moved(exerciseId, offset, Exercise::id) ?: list
 }
 
-/** Switches Increase <-> Repeat. */
+/** Switches Increase <-> Repeat (no effect on a linked workout, which has no A/R). */
 internal fun GymStore.toggleProgression(exerciseId: Long): GymStore = mapExercise(exerciseId) {
+    if (!it.hasProgression) return@mapExercise it
     it.copy(progression = if (it.progression == Progression.Increase) Progression.Repeat else Progression.Increase)
 }
 
