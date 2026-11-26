@@ -173,6 +173,7 @@ fun AppNavHost(
                     routineId = route.routineId,
                     exerciseId = route.exerciseId.takeIf { it != NO_ID },
                     repository = container.gymRepository,
+                    workoutRepository = container.workoutRepository,
                 )
             }
             ExerciseEditorScreen(viewModel = viewModel, onBack = { entry.back() })

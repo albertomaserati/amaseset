@@ -36,25 +36,33 @@ sealed interface DigitEntry {
 /**
  * Timer-style duration entry (as in Google Clock): digits fill `m:ss` from the right.
  * Typing 1, 3, 0 gives `1:30`; typing 9, 0 gives `0:90`, normalized to 90s (`1:30`).
- * Up to [MAX_DIGITS] digits (`mm:ss`).
+ * Up to [maxDigits] digits: [MAX_DIGITS] (`mm:ss`) by default, [MAX_DIGITS_WITH_HOURS] for
+ * fields that go past 99:59, where a fifth digit adds the hours (`h:mm:ss`, e.g. 1, 3, 0, 0, 0
+ * gives `1:30:00`).
  */
 @Immutable
 data class DurationEntry(
     override val digits: String,
     override val isPristine: Boolean = false,
+    val maxDigits: Int = MAX_DIGITS,
 ) : DigitEntry {
 
     override val value: Int
         get() {
-            val padded = digits.padStart(MAX_DIGITS, '0')
-            val minutes = padded.substring(0, MAX_DIGITS - 2).toInt()
-            val seconds = padded.substring(MAX_DIGITS - 2).toInt()
-            return minutes * 60 + seconds
+            val padded = digits.padStart(MAX_DIGITS_WITH_HOURS, '0')
+            val hours = padded.substring(0, padded.length - 4).toInt()
+            val minutes = padded.substring(padded.length - 4, padded.length - 2).toInt()
+            val seconds = padded.substring(padded.length - 2).toInt()
+            return hours * 3600 + minutes * 60 + seconds
         }
 
-    /** Raw digits as `m:ss` (not normalized, e.g. `0:90`), so typing is predictable. */
+    /** Raw digits as `m:ss` or `h:mm:ss` (not normalized, e.g. `0:90`), so typing is predictable. */
     override val display: String
         get() {
+            if (digits.length > MAX_DIGITS) {
+                val padded = digits.padStart(MAX_DIGITS_WITH_HOURS, '0')
+                return "${padded.dropLast(4).toInt()}:${padded.takeLast(4).take(2)}:${padded.takeLast(2)}"
+            }
             val padded = digits.padStart(3, '0')
             val minutes = padded.dropLast(2).toInt()
             return "$minutes:${padded.takeLast(2)}"
@@ -63,26 +71,41 @@ data class DurationEntry(
     override fun type(digit: Int): DurationEntry {
         require(digit in 0..9)
         val base = if (isPristine) "" else digits
-        if (base.length >= MAX_DIGITS) return copy(isPristine = false)
+        if (base.length >= maxDigits) return copy(isPristine = false)
         // No leading zeros: they would not change the value and would eat the digit budget.
         val next = if (base.isEmpty() && digit == 0) "" else base + digit
-        return DurationEntry(next)
+        return copy(digits = next, isPristine = false)
     }
 
-    override fun backspace(): DurationEntry = DurationEntry(digits.dropLast(1))
+    override fun backspace(): DurationEntry = copy(digits = digits.dropLast(1), isPristine = false)
 
     companion object {
         const val MAX_DIGITS = 4
+        const val MAX_DIGITS_WITH_HOURS = 5
 
-        /** Digits of a value: 90s -> "130" (1:30), 20s -> "20", 0s -> "" (= 0:00). */
-        fun of(seconds: Int): DurationEntry {
-            val safe = seconds.coerceIn(0, 99 * 60 + 59)
-            val raw = "${safe / 60}${(safe % 60).toString().padStart(2, '0')}".trimStart('0')
-            return DurationEntry(raw, isPristine = true)
+        /**
+         * Digits of a value: 90s -> "130" (1:30), 20s -> "20", 0s -> "" (= 0:00); with hours
+         * ([maxDigits] = 5) 5400s -> "13000" (1:30:00).
+         */
+        fun of(seconds: Int, maxDigits: Int = MAX_DIGITS): DurationEntry {
+            val withHours = maxDigits >= MAX_DIGITS_WITH_HOURS
+            val safe = seconds.coerceIn(0, if (withHours) 9 * 3600 + 59 * 60 + 59 else 99 * 60 + 59)
+            val raw = if (withHours && safe >= 3600) {
+                "${safe / 3600}${(safe % 3600 / 60).pad2()}${(safe % 60).pad2()}"
+            } else {
+                "${safe / 60}${(safe % 60).pad2()}".trimStart('0')
+            }
+            return DurationEntry(raw, isPristine = true, maxDigits = maxDigits)
         }
+
+        /** Digit budget for a field whose maximum is [maxSeconds]: hours only when needed. */
+        fun maxDigitsFor(maxSeconds: Int): Int =
+            if (maxSeconds > 99 * 60 + 59) MAX_DIGITS_WITH_HOURS else MAX_DIGITS
 
         /** Normalized `m:ss` text of a value, for messages and presets. */
         fun format(seconds: Int): String = formatSeconds(seconds)
+
+        private fun Int.pad2() = toString().padStart(2, '0')
     }
 }
 

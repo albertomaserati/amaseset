@@ -235,6 +235,23 @@
     <string name="exercise_increment_other">Other…</string>
     <string name="exercise_delete_title">Delete exercise?</string>
     <string name="exercise_delete_message">“%1$s” will be permanently deleted.</string>
+    <string name="exercise_kind_reps">Reps</string>
+    <string name="exercise_kind_timed">Timed</string>
+    <string name="exercise_kind_workout">Timer</string>
+    <string name="exercise_kind_label">Exercise type</string>
+    <string name="exercise_time_section">Sets and time</string>
+    <string name="exercise_duration">Duration</string>
+    <string name="exercise_duration_hint">Of each set</string>
+    <string name="exercise_rest">Rest between sets</string>
+    <string name="exercise_rest_hint">Not after the last set</string>
+    <string name="exercise_timed_increase_hint">A reminder: increase the time yourself next time</string>
+    <string name="exercise_timed_repeat_hint">Keep the same time next time</string>
+    <string name="exercise_workout_section">Saved timer</string>
+    <string name="exercise_workout_hint">A link, not a copy: changes to the timer show up here too</string>
+    <string name="exercise_workout_empty">No saved timers yet. Create one in the Timer section, then link it here.</string>
+    <string name="exercise_workout_deleted">The linked timer was deleted. Choose another one.</string>
+    <string name="exercise_workout_required">Choose a timer</string>
+    <string name="exercise_workout_load_error">Couldn’t read your saved timers</string>
 
     <!-- Weights -->
     <string name="decimal_separator">.</string>

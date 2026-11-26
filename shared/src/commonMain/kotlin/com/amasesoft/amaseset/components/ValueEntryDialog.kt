@@ -68,7 +68,7 @@ import com.amasesoft.amaseset.resources.ic_backspace
 internal val DigitEntrySaver = Saver<DigitEntry, List<Any>>(
     save = { entry ->
         when (entry) {
-            is DurationEntry -> listOf("d", entry.digits, entry.isPristine, 0)
+            is DurationEntry -> listOf("d", entry.digits, entry.isPristine, entry.maxDigits)
             is CountEntry -> listOf("c", entry.digits, entry.isPristine, entry.maxDigits)
             is WeightEntry -> listOf("w", entry.digits, entry.isPristine, entry.decimalSeparator.toString(), entry.half)
         }
@@ -77,7 +77,7 @@ internal val DigitEntrySaver = Saver<DigitEntry, List<Any>>(
         val digits = saved[1] as String
         val pristine = saved[2] as Boolean
         when (saved[0]) {
-            "d" -> DurationEntry(digits, pristine)
+            "d" -> DurationEntry(digits, pristine, saved[3] as Int)
             "w" -> WeightEntry(digits, half = saved[4] as Boolean, decimalSeparator = (saved[3] as String)[0], isPristine = pristine)
             else -> CountEntry(digits, saved[3] as Int, pristine)
         }

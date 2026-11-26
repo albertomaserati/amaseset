@@ -107,4 +107,25 @@ class DigitEntryTest {
         assertFalse(CountEntry.of(8, countRange).backspace().isValid(countRange))
         assertTrue(CountEntry.of(8, 0..10).type(0).isValid(0..10))
     }
+
+    @Test
+    fun durationWithHoursForLongFields() {
+        val max = 3 * 3600
+        assertEquals(5, DurationEntry.maxDigitsFor(max))
+        assertEquals(4, DurationEntry.maxDigitsFor(3600))
+        val entry = DurationEntry.of(20 * 60, DurationEntry.maxDigitsFor(max))
+        assertEquals("20:00", entry.display)
+        // A fifth digit adds the hours: 1, 3, 0, 0, 0 -> 1:30:00.
+        val typed = entry.typeAll(1, 3, 0, 0, 0)
+        assertEquals("1:30:00", typed.display)
+        assertEquals(5400, typed.value)
+        assertTrue(typed.isValid(1..max))
+        // No sixth digit.
+        assertEquals("1:30:00", typed.type(9).display)
+        assertFalse(entry.typeAll(3, 0, 0, 0, 1).isValid(1..max)) // 3:00:01
+        // A value over one hour opens as h:mm:ss; 4-digit fields keep the old budget.
+        assertEquals("2:05:00", DurationEntry.of(7500, 5).display)
+        assertEquals(7500, DurationEntry.of(7500, 5).value)
+        assertEquals("99:59", DurationEntry.of(7500).display)
+    }
 }

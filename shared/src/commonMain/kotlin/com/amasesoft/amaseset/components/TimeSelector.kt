@@ -99,7 +99,8 @@ fun TimeSelector(
         onValueChange = onValueChange,
         range = range,
         format = ::formatSeconds,
-        entryFor = DurationEntry::of,
+        // A fifth digit (hours) only for fields that go past 99:59.
+        entryFor = { DurationEntry.of(it, DurationEntry.maxDigitsFor(range.last)) },
         presets = presets,
         extraKey = ExtraKey.DoubleZero,
         stepUp = { v -> if (v >= 60) 5 else 1 },

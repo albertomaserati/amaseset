@@ -1,6 +1,12 @@
 package com.amasesoft.amaseset.ui.routines
 
 import com.amasesoft.amaseset.data.FakeGymRepository
+import com.amasesoft.amaseset.data.FakeWorkoutRepository
+import com.amasesoft.amaseset.data.WorkoutStore
+import com.amasesoft.amaseset.data.create
+import com.amasesoft.amaseset.domain.CyclePlan
+import com.amasesoft.amaseset.domain.ExerciseKind
+import com.amasesoft.amaseset.domain.WorkoutConfig
 import com.amasesoft.amaseset.data.GymStore
 import com.amasesoft.amaseset.data.addExercise
 import com.amasesoft.amaseset.data.createRoutine
@@ -22,6 +28,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -43,7 +50,7 @@ class ExerciseEditorViewModelTest {
     @Test
     fun newExerciseIsAddedToTheRoutine() = runTest(dispatcher) {
         val repo = FakeGymRepository(store)
-        val vm = ExerciseEditorViewModel(routineId = 1, exerciseId = null, repository = repo)
+        val vm = ExerciseEditorViewModel(routineId = 1, exerciseId = null, repository = repo, workoutRepository = FakeWorkoutRepository())
         val events = mutableListOf<ExerciseEditorEvent>()
         backgroundScope.launch { vm.events.collect { events += it } }
 
@@ -68,7 +75,7 @@ class ExerciseEditorViewModelTest {
     @Test
     fun weightCanBeRemovedAndIsRememberedWhileOff() = runTest(dispatcher) {
         val repo = FakeGymRepository(store)
-        val vm = ExerciseEditorViewModel(1, 2, repo)
+        val vm = ExerciseEditorViewModel(1, 2, repo, FakeWorkoutRepository())
         assertTrue(vm.state.value.draft.useWeight)
         vm.setUseWeight(false)
         assertTrue(vm.state.value.hasUnsavedChanges)
@@ -83,7 +90,7 @@ class ExerciseEditorViewModelTest {
 
     @Test
     fun valuesAreClampedToTheRanges() = runTest(dispatcher) {
-        val vm = ExerciseEditorViewModel(1, null, FakeGymRepository(store))
+        val vm = ExerciseEditorViewModel(1, null, FakeGymRepository(store), FakeWorkoutRepository())
         vm.setSets(0)
         vm.setReps(1000)
         vm.setWeight(5000)
@@ -99,7 +106,7 @@ class ExerciseEditorViewModelTest {
 
     @Test
     fun backAsksBeforeDiscardingChanges() = runTest(dispatcher) {
-        val vm = ExerciseEditorViewModel(1, 2, FakeGymRepository(store))
+        val vm = ExerciseEditorViewModel(1, 2, FakeGymRepository(store), FakeWorkoutRepository())
         val events = mutableListOf<ExerciseEditorEvent>()
         backgroundScope.launch { vm.events.collect { events += it } }
         assertEquals("Panca", vm.state.value.draft.name)
@@ -114,7 +121,7 @@ class ExerciseEditorViewModelTest {
     @Test
     fun deleteAsksThenCloses() = runTest(dispatcher) {
         val repo = FakeGymRepository(store)
-        val vm = ExerciseEditorViewModel(1, 2, repo)
+        val vm = ExerciseEditorViewModel(1, 2, repo, FakeWorkoutRepository())
         val events = mutableListOf<ExerciseEditorEvent>()
         backgroundScope.launch { vm.events.collect { events += it } }
         vm.requestDelete()
@@ -129,7 +136,7 @@ class ExerciseEditorViewModelTest {
         val full = (1..MAX_EXERCISES_PER_ROUTINE).fold(GymStore().createRoutine("A").first) { s, i ->
             s.addExercise(1, Exercise(0, "E$i")).first
         }
-        val vm = ExerciseEditorViewModel(1, null, FakeGymRepository(full))
+        val vm = ExerciseEditorViewModel(1, null, FakeGymRepository(full), FakeWorkoutRepository())
         val events = mutableListOf<ExerciseEditorEvent>()
         backgroundScope.launch { vm.events.collect { events += it } }
         vm.setName("Extra")
@@ -142,7 +149,7 @@ class ExerciseEditorViewModelTest {
     fun unreadableExerciseIsNeverOverwritten() = runTest(dispatcher) {
         val repo = FakeGymRepository(store).apply { failReads = true }
         val events = mutableListOf<ExerciseEditorEvent>()
-        val vm = ExerciseEditorViewModel(1, 2, repo)
+        val vm = ExerciseEditorViewModel(1, 2, repo, FakeWorkoutRepository())
         backgroundScope.launch { vm.events.collect { events += it } }
         assertEquals(listOf(ExerciseEditorEvent.StorageError, ExerciseEditorEvent.Close), events)
         assertTrue(vm.state.value.isLoading)
@@ -153,7 +160,7 @@ class ExerciseEditorViewModelTest {
     @Test
     fun writeErrorIsReported() = runTest(dispatcher) {
         val repo = FakeGymRepository(store).apply { failWrites = true }
-        val vm = ExerciseEditorViewModel(1, 2, repo)
+        val vm = ExerciseEditorViewModel(1, 2, repo, FakeWorkoutRepository())
         val events = mutableListOf<ExerciseEditorEvent>()
         backgroundScope.launch { vm.events.collect { events += it } }
         vm.setReps(12)
@@ -161,4 +168,130 @@ class ExerciseEditorViewModelTest {
         assertEquals(listOf<ExerciseEditorEvent>(ExerciseEditorEvent.StorageError), events)
         assertFalse(vm.state.value.isSaving)
     }
+
+    // region Exercise kinds
+
+    /** Saved workouts "Tabata" (id 1) and "HIIT" (id 2). */
+    private fun workouts() = FakeWorkoutRepository(
+        WorkoutStore()
+            .create("Tabata", "", WorkoutConfig.Default, 0).first
+            .create("HIIT", "", WorkoutConfig(sets = 2, plan = CyclePlan.Uniform(40, 20, 6)), 0).first,
+    )
+
+    @Test
+    fun switchingKindKeepsTheOtherValuesUntilSaved() = runTest(dispatcher) {
+        val repo = FakeGymRepository(store)
+        val vm = ExerciseEditorViewModel(1, 2, repo, workouts())
+        vm.setKind(ExerciseKind.Timed)
+        vm.setSets(1)
+        vm.setDuration(20 * 60)
+        vm.setPrepare(0)
+        assertTrue(vm.state.value.hasUnsavedChanges)
+        // Back to reps: weight and reps are still there, only the shared sets changed.
+        vm.setKind(ExerciseKind.Reps)
+        assertEquals(28, vm.state.value.draft.weightHalfKg)
+        assertEquals(8, vm.state.value.draft.reps)
+        vm.setSets(4)
+        assertFalse(vm.state.value.hasUnsavedChanges)
+        // And the timed values are still in the draft.
+        vm.setKind(ExerciseKind.Timed)
+        assertEquals(1200, vm.state.value.draft.durationSeconds)
+
+        vm.setSets(1)
+        vm.save()
+        // Only the timed fields are saved: no weight, default reps.
+        assertEquals(
+            Exercise(2, "Panca", kind = ExerciseKind.Timed, sets = 1, durationSeconds = 1200, prepareSeconds = 0),
+            repo.state.value.exercise(2),
+        )
+    }
+
+    @Test
+    fun timedValuesAreClampedAndDefaultToThreeSecondsOfPreparation() = runTest(dispatcher) {
+        val vm = ExerciseEditorViewModel(1, null, FakeGymRepository(store), workouts())
+        assertEquals(ExerciseLimits.DEFAULT_PREPARE_SECONDS, vm.state.value.draft.prepareSeconds)
+        assertEquals(3, vm.state.value.draft.prepareSeconds)
+        vm.setDuration(0)
+        assertEquals(1, vm.state.value.draft.durationSeconds)
+        vm.setDuration(99_999)
+        assertEquals(3 * 3600, vm.state.value.draft.durationSeconds)
+        vm.setRest(9999)
+        assertEquals(600, vm.state.value.draft.restSeconds)
+        vm.setPrepare(120)
+        assertEquals(60, vm.state.value.draft.prepareSeconds)
+    }
+
+    @Test
+    fun choosingAWorkoutFillsTheNameUntilItIsCustomized() = runTest(dispatcher) {
+        val repo = FakeGymRepository(store)
+        val vm = ExerciseEditorViewModel(1, null, repo, workouts())
+        val events = mutableListOf<ExerciseEditorEvent>()
+        backgroundScope.launch { vm.events.collect { events += it } }
+        vm.setKind(ExerciseKind.Workout)
+        val loaded = assertIs<WorkoutChoices.Loaded>(vm.state.value.workouts)
+        assertEquals(listOf("Tabata", "HIIT"), loaded.workouts.map { it.name })
+
+        // Nothing chosen yet: Save asks for a timer.
+        vm.save()
+        assertEquals(WorkoutLinkError.NotSelected, vm.state.value.workoutError)
+        assertTrue(events.isEmpty())
+
+        vm.selectWorkout(1)
+        assertEquals("Tabata", vm.state.value.draft.name)
+        assertNull(vm.state.value.workoutError)
+        // Still the workout's name: it follows the new choice.
+        vm.selectWorkout(2)
+        assertEquals("HIIT", vm.state.value.draft.name)
+        // Customized: kept.
+        vm.setName("HIIT gambe")
+        vm.selectWorkout(1)
+        assertEquals("HIIT gambe", vm.state.value.draft.name)
+
+        vm.save()
+        assertEquals(listOf<ExerciseEditorEvent>(ExerciseEditorEvent.Close), events)
+        assertEquals(
+            Exercise(3, "HIIT gambe", kind = ExerciseKind.Workout, workoutId = 1),
+            repo.state.value.routines.single().exercises.last(),
+        )
+    }
+
+    @Test
+    fun aDeletedWorkoutIsReportedAndMustBeReplaced() = runTest(dispatcher) {
+        val gym = FakeGymRepository(
+            store.addExercise(1, Exercise(0, "Vecchio", kind = ExerciseKind.Workout, workoutId = 42)).first,
+        )
+        val vm = ExerciseEditorViewModel(1, 3, gym, workouts())
+        val events = mutableListOf<ExerciseEditorEvent>()
+        backgroundScope.launch { vm.events.collect { events += it } }
+        assertEquals(ExerciseKind.Workout, vm.state.value.draft.kind)
+        assertTrue(vm.state.value.isLinkedWorkoutDeleted)
+        assertNull(vm.state.value.selectedWorkout)
+
+        vm.save()
+        assertEquals(WorkoutLinkError.Deleted, vm.state.value.workoutError)
+        assertTrue(events.isEmpty())
+
+        // A custom name is kept when a replacement is chosen.
+        vm.selectWorkout(2)
+        assertFalse(vm.state.value.isLinkedWorkoutDeleted)
+        assertEquals("Vecchio", vm.state.value.draft.name)
+        vm.save()
+        assertEquals(listOf<ExerciseEditorEvent>(ExerciseEditorEvent.Close), events)
+        assertEquals(2L, gym.state.value.exercise(3)!!.workoutId)
+    }
+
+    @Test
+    fun unreadableWorkoutsDoNotBlockAnExistingLink() = runTest(dispatcher) {
+        val gym = FakeGymRepository(
+            store.addExercise(1, Exercise(0, "Tabata", kind = ExerciseKind.Workout, workoutId = 1)).first,
+        )
+        val vm = ExerciseEditorViewModel(1, 3, gym, workouts().apply { failReads = true })
+        assertEquals(WorkoutChoices.Error, vm.state.value.workouts)
+        assertFalse(vm.state.value.isLinkedWorkoutDeleted)
+        vm.setName("Tabata 2")
+        vm.save()
+        assertEquals("Tabata 2", gym.state.value.exercise(3)!!.name)
+    }
+
+    // endregion
 }

@@ -1,6 +1,55 @@
 package com.amasesoft.amaseset.ui.routines
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import com.amasesoft.amaseset.components.RowDivider
+import com.amasesoft.amaseset.components.TimeSelector
+import com.amasesoft.amaseset.domain.ExerciseKind
+import com.amasesoft.amaseset.domain.compactSummary
+import com.amasesoft.amaseset.domain.formatSeconds
+import com.amasesoft.amaseset.theme.AppTextStyles
+import com.amasesoft.amaseset.theme.TabularNumbers
+import org.jetbrains.compose.resources.pluralStringResource
+import com.amasesoft.amaseset.resources.editor_prepare
+import com.amasesoft.amaseset.resources.exercise_duration
+import com.amasesoft.amaseset.resources.exercise_duration_hint
+import com.amasesoft.amaseset.resources.exercise_kind_label
+import com.amasesoft.amaseset.resources.exercise_kind_reps
+import com.amasesoft.amaseset.resources.exercise_kind_timed
+import com.amasesoft.amaseset.resources.exercise_kind_workout
+import com.amasesoft.amaseset.resources.exercise_rest
+import com.amasesoft.amaseset.resources.exercise_rest_hint
+import com.amasesoft.amaseset.resources.exercise_time_section
+import com.amasesoft.amaseset.resources.exercise_timed_increase_hint
+import com.amasesoft.amaseset.resources.exercise_timed_repeat_hint
+import com.amasesoft.amaseset.resources.exercise_workout_deleted
+import com.amasesoft.amaseset.resources.exercise_workout_empty
+import com.amasesoft.amaseset.resources.exercise_workout_hint
+import com.amasesoft.amaseset.resources.exercise_workout_load_error
+import com.amasesoft.amaseset.resources.exercise_workout_required
+import com.amasesoft.amaseset.resources.exercise_workout_section
+import com.amasesoft.amaseset.resources.home_custom_cycles
+import com.amasesoft.amaseset.resources.home_cycles
+import com.amasesoft.amaseset.resources.home_sets
+import com.amasesoft.amaseset.resources.home_summary
+import com.amasesoft.amaseset.resources.ic_error
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -113,6 +162,10 @@ import com.amasesoft.amaseset.resources.storage_error
 private val IncrementPresets = listOf(2, 4, 5, 10, 20)
 private val SetPresets = listOf(2, 3, 4, 5)
 private val RepPresets = listOf(5, 6, 8, 10, 12, 15)
+private val TimedSetPresets = listOf(1, 2, 3, 4, 5)
+private val DurationPresets = listOf(30, 45, 60, 5 * 60, 10 * 60, 20 * 60)
+private val TimedRestPresets = listOf(10, 15, 30, 60, 90, 120)
+private val PreparePresets = listOf(0, 3, 5, 10, 15, 30)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -218,7 +271,8 @@ fun ExerciseEditorScreen(viewModel: ExerciseEditorViewModel, onBack: () -> Unit)
 @Composable
 private fun ExerciseForm(state: ExerciseEditorUiState, viewModel: ExerciseEditorViewModel) {
     val draft = state.draft
-    val weightFormat = rememberWeightFormat()
+
+    KindSelector(kind = draft.kind, onChange = viewModel::setKind)
 
     SectionCard {
         GymNameField(
@@ -246,6 +300,61 @@ private fun ExerciseForm(state: ExerciseEditorUiState, viewModel: ExerciseEditor
         )
     }
 
+    // Only the fields of the chosen kind; the others stay in the draft.
+    AnimatedContent(
+        targetState = draft.kind,
+        transitionSpec = { fadeIn() togetherWith fadeOut() using SizeTransform(clip = false) },
+        contentAlignment = Alignment.TopCenter,
+        label = "exerciseKind",
+    ) { kind ->
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            when (kind) {
+                ExerciseKind.Reps -> RepsFields(draft = draft, viewModel = viewModel)
+                ExerciseKind.Timed -> TimedFields(draft = draft, viewModel = viewModel)
+                ExerciseKind.Workout -> WorkoutPicker(
+                    state = state,
+                    onSelect = viewModel::selectWorkout,
+                )
+            }
+        }
+    }
+}
+
+/** Reps / Timed / Timer, at the top of the form. */
+@Composable
+private fun KindSelector(kind: ExerciseKind, onChange: (ExerciseKind) -> Unit) {
+    val options = listOf(
+        ExerciseKind.Reps to Res.string.exercise_kind_reps,
+        ExerciseKind.Timed to Res.string.exercise_kind_timed,
+        ExerciseKind.Workout to Res.string.exercise_kind_workout,
+    )
+    val groupLabel = stringResource(Res.string.exercise_kind_label)
+    SingleChoiceSegmentedButtonRow(
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = groupLabel },
+    ) {
+        options.forEachIndexed { index, (value, label) ->
+            SegmentedButton(
+                selected = kind == value,
+                onClick = { onChange(value) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size, baseShape = MaterialTheme.shapes.small),
+                // No check mark: three labels must fit at large font scales; the color shows the choice.
+                icon = {},
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(
+                    stringResource(label),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RepsFields(draft: ExerciseDraft, viewModel: ExerciseEditorViewModel) {
+    val weightFormat = rememberWeightFormat()
     SectionCard(title = stringResource(Res.string.exercise_volume_section)) {
         CountSelector(
             title = stringResource(Res.string.exercise_sets),
@@ -283,17 +392,14 @@ private fun ExerciseForm(state: ExerciseEditorUiState, viewModel: ExerciseEditor
     SectionCard(title = stringResource(Res.string.exercise_progression_section)) {
         ProgressionSelector(progression = draft.progression, onChange = viewModel::setProgression)
         val increase = draft.progression == Progression.Increase
-        Text(
-            text = stringResource(
+        ProgressionHint(
+            stringResource(
                 when {
                     !increase -> Res.string.exercise_progression_repeat_hint
                     draft.useWeight -> Res.string.exercise_progression_increase_hint
                     else -> Res.string.exercise_progression_no_weight_hint
                 },
             ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
         )
         AnimatedVisibility(visible = increase) {
             IncrementChips(
@@ -302,6 +408,183 @@ private fun ExerciseForm(state: ExerciseEditorUiState, viewModel: ExerciseEditor
                 weightFormat = weightFormat,
             )
         }
+    }
+}
+
+/** Sets, duration of each set, rest between sets (from 2 sets, as in the timer editor), prepare. */
+@Composable
+private fun TimedFields(draft: ExerciseDraft, viewModel: ExerciseEditorViewModel) {
+    val severalSets = draft.sets > 1
+    SectionCard(title = stringResource(Res.string.exercise_time_section)) {
+        CountSelector(
+            title = stringResource(Res.string.exercise_sets),
+            value = draft.sets,
+            onValueChange = viewModel::setSets,
+            range = ExerciseLimits.sets,
+            presets = TimedSetPresets,
+        )
+        TimeSelector(
+            title = stringResource(Res.string.exercise_duration),
+            value = draft.durationSeconds,
+            onValueChange = viewModel::setDuration,
+            range = ExerciseLimits.durationSeconds,
+            presets = DurationPresets,
+            supportingText = if (severalSets) stringResource(Res.string.exercise_duration_hint) else null,
+        )
+        TimeSelector(
+            title = stringResource(Res.string.exercise_rest),
+            value = draft.restSeconds,
+            onValueChange = viewModel::setRest,
+            range = ExerciseLimits.restSeconds,
+            presets = TimedRestPresets,
+            enabled = severalSets,
+            // With a single set the field is disabled: that says enough.
+            supportingText = if (severalSets) stringResource(Res.string.exercise_rest_hint) else null,
+        )
+        TimeSelector(
+            title = stringResource(Res.string.editor_prepare),
+            value = draft.prepareSeconds,
+            onValueChange = viewModel::setPrepare,
+            range = ExerciseLimits.prepareSeconds,
+            presets = PreparePresets,
+        )
+    }
+
+    // A/R as a reminder only: no increment, no "Apply".
+    SectionCard(title = stringResource(Res.string.exercise_progression_section)) {
+        ProgressionSelector(progression = draft.progression, onChange = viewModel::setProgression)
+        ProgressionHint(
+            stringResource(
+                if (draft.progression == Progression.Increase) {
+                    Res.string.exercise_timed_increase_hint
+                } else {
+                    Res.string.exercise_timed_repeat_hint
+                },
+            ),
+        )
+    }
+}
+
+@Composable
+private fun ProgressionHint(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+    )
+}
+
+/**
+ * The saved timer workouts as rows with dividers (name, compact summary, duration), one of them
+ * selected. A deleted link and a missing choice are reported at the top of the card.
+ */
+@Composable
+private fun WorkoutPicker(state: ExerciseEditorUiState, onSelect: (Long) -> Unit) {
+    SectionCard(title = stringResource(Res.string.exercise_workout_section)) {
+        val warning = when {
+            state.isLinkedWorkoutDeleted -> Res.string.exercise_workout_deleted
+            state.workoutError == WorkoutLinkError.NotSelected -> Res.string.exercise_workout_required
+            else -> null
+        }
+        if (warning != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+                    .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painterResource(Res.drawable.ic_error),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(warning),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+        when (val choices = state.workouts) {
+            WorkoutChoices.Loading -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+
+            WorkoutChoices.Error -> PickerMessage(stringResource(Res.string.exercise_workout_load_error))
+
+            is WorkoutChoices.Loaded -> if (choices.workouts.isEmpty()) {
+                PickerMessage(stringResource(Res.string.exercise_workout_empty))
+            } else {
+                ProgressionHint(stringResource(Res.string.exercise_workout_hint))
+                Column(Modifier.selectableGroup()) {
+                    choices.workouts.forEachIndexed { index, workout ->
+                        if (index > 0) RowDivider()
+                        WorkoutChoiceRow(
+                            workout = workout,
+                            selected = workout.id == state.draft.workoutId,
+                            onClick = { onSelect(workout.id) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickerMessage(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+    )
+}
+
+@Composable
+private fun WorkoutChoiceRow(workout: WorkoutChoice, selected: Boolean, onClick: () -> Unit) {
+    val compact = workout.config.compactSummary(stringResource(Res.string.home_custom_cycles))
+    val spoken = stringResource(
+        Res.string.home_summary,
+        formatSeconds(workout.totalSeconds),
+        pluralStringResource(Res.plurals.home_sets, workout.config.sets, workout.config.sets),
+        pluralStringResource(Res.plurals.home_cycles, workout.config.plan.count, workout.config.plan.count),
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clip(MaterialTheme.shapes.small)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = "${workout.name}, $spoken" }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f).clearAndSetSemantics { }) {
+            Text(
+                text = workout.name,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = compact,
+                style = MaterialTheme.typography.titleSmall.merge(TabularNumbers),
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        Text(
+            text = formatSeconds(workout.totalSeconds),
+            style = AppTextStyles.numberMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(start = 8.dp, end = 4.dp).clearAndSetSemantics { },
+        )
     }
 }
 
