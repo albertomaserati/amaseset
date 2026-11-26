@@ -3,12 +3,12 @@
 Interval timer and gym routines for **Android** and **iOS**. Set up a Tabata or HIIT workout in seconds, or save your
 favorites, then follow the countdown with a large display, the next activity, the total time left and audio cues.
 In the **Routines** tab, keep your gym routines at hand: exercises with sets × reps, weight and whether to increase or
-repeat it next time. Built with Kotlin Multiplatform and Compose Multiplatform: the whole UI and logic are written once
+repeat it next time, timed exercises (bike 20:00, plank 3 × 0:45) and links to your saved timers. Built with Kotlin Multiplatform and Compose Multiplatform: the whole UI and logic are written once
 in the [`shared`](./shared/src) module, and the platform apps are thin entry points.
 
 | Home | Workout editor | Run screen | Routines |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/home.png" alt="Home with the quick start row and two saved workouts" width="200"> | <img src="docs/screenshots/editor.png" alt="Workout editor in simple mode" width="200"> | <img src="docs/screenshots/run.png" alt="Run screen during a work phase, on the full phase color" width="200"> | <img src="docs/screenshots/routines.png" alt="Routines tab with three exercises in columns, one ready to increase its weight" width="200"> |
+| <img src="docs/screenshots/home.png" alt="Home with the quick start row and two saved workouts" width="200"> | <img src="docs/screenshots/editor.png" alt="Workout editor in simple mode" width="200"> | <img src="docs/screenshots/run.png" alt="Run screen during a work phase, on the full phase color" width="200"> | <img src="docs/screenshots/routines.png" alt="Routines tab with exercises in columns, one ready to increase its weight, a timed plank and a linked Tabata timer" width="200"> |
 
 ## Stack
 
@@ -45,6 +45,11 @@ The run screen uses MVI because a running workout is a state machine with a pure
   **Increase** (with an increment, default 2 kg) or **Repeat**. Exercises are shown as aligned columns (sets × reps, kg, A/R);
   the A/R circle toggles with a tap; for Increase, "Next 16 · **Apply**" updates the weight and switches back to Repeat,
   with Undo. A reorder mode moves exercises up and down.
+  Besides sets × reps, an exercise can be **timed** (sets of a fixed duration up to 3:00:00, rest between sets,
+  3 s of preparation by default; A/R is just a reminder to increase the time) or a **timer**: a link to one of the
+  saved workouts, which follows its changes. Both start from the routine with ▶ on the usual run screen; a linked
+  timer counts as a use of the workout. Deleting a workout from the Home says in how many routines it is used,
+  and those exercises stay as "Timer deleted".
   Up to 3 routines are switched with segmented buttons, from 4 with a dropdown; the last routine shown is remembered.
   A separate screen renames, duplicates, deletes and reorders routines. Weights are typed with the same keypad,
   with a ",5" key for the half kilo.
@@ -106,3 +111,4 @@ Dependency versions are centralized in [`gradle/libs.versions.toml`](./gradle/li
 
 - No background execution: the run pauses when the app leaves the foreground and must be resumed manually.
 - Routines have no history and no workout mode: Apply overwrites the weight (Undo only right after).
+- A timed exercise runs as one set of cycles on the timer, so the run screen counts its sets as "cycles".
