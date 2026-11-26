@@ -6,6 +6,7 @@ import com.amasesoft.amaseset.data.GymRepository
 import com.amasesoft.amaseset.data.GymResult
 import com.amasesoft.amaseset.domain.GymNameError
 import com.amasesoft.amaseset.domain.RoutineLimits
+import com.amasesoft.amaseset.domain.WorkoutConfig
 import com.amasesoft.amaseset.domain.validateGymName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +38,9 @@ sealed interface RoutinesEvent {
 
     /** "Apply" done: the screen shows "Weight updated to ..." with Undo. */
     data class IncreaseApplied(val applied: AppliedIncrease) : RoutinesEvent
+
+    /** ▶ on a timed exercise or a linked workout ([workoutId] = the use to count, if any). */
+    data class StartRun(val config: WorkoutConfig, val title: String, val workoutId: Long?) : RoutinesEvent
 }
 
 /**

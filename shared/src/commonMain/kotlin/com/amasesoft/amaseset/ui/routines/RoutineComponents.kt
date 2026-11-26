@@ -1,6 +1,31 @@
 package com.amasesoft.amaseset.ui.routines
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.role
+import com.amasesoft.amaseset.domain.compactSummary
+import com.amasesoft.amaseset.domain.formatSeconds
+import com.amasesoft.amaseset.theme.TabularNumbers
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+import com.amasesoft.amaseset.resources.a11y_progression_increase_time_state
+import com.amasesoft.amaseset.resources.a11y_progression_repeat_time_state
+import com.amasesoft.amaseset.resources.a11y_start
+import com.amasesoft.amaseset.resources.a11y_timed_each
+import com.amasesoft.amaseset.resources.action_start
+import com.amasesoft.amaseset.resources.exercise_kind_workout
+import com.amasesoft.amaseset.resources.home_custom_cycles
+import com.amasesoft.amaseset.resources.home_cycles
+import com.amasesoft.amaseset.resources.home_sets
+import com.amasesoft.amaseset.resources.home_summary
+import com.amasesoft.amaseset.resources.ic_error
+import com.amasesoft.amaseset.resources.ic_play
+import com.amasesoft.amaseset.resources.ic_timer
+import com.amasesoft.amaseset.resources.routine_workout_deleted
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -178,7 +203,8 @@ internal fun RoutineNameDialogView(
     )
 }
 
-// Exercise rows of the Routines tab: name (+ description, + "Next 16 · Apply") | sets×reps | kg | A/R.
+// Exercise rows of the Routines tab: name (+ description, + "Next 16 · Apply") | sets×reps | kg | A/R,
+// with the timed and linked-timer variants described on ExerciseRow.
 
 /**
  * Vertical offset that centers a 48 dp touch target on the first text line of a row (24 sp
@@ -233,8 +259,14 @@ internal fun ColumnsHeader(modifier: Modifier = Modifier) {
 }
 
 /**
- * name (+ description, + "Next 16 · Apply") | sets×reps | kg | A/R.
- * In reorder mode the number columns give way to up/down arrows.
+ * One exercise of the Routines tab. The kinds share the columns of [ColumnsHeader]:
+ * - Reps: name (+ description, + "Next 16 · Apply") | sets×reps | kg | A/R;
+ * - Timed: name (+ description, + "▶ Start") | "3 × 0:45" | — | A/R;
+ * - Workout (linked timer): name + compact summary | total duration | ▶ (in the A/R column).
+ *
+ * The ▶ of a timed exercise sits under the name, like "Apply", instead of a fifth column: the
+ * number columns stay aligned with the other rows and the name keeps its width at 360 dp and
+ * large font scales. In reorder mode the trailing columns give way to up/down arrows.
  */
 @Composable
 internal fun ExerciseRow(
@@ -246,9 +278,11 @@ internal fun ExerciseRow(
     onClick: () -> Unit,
     onToggleProgression: () -> Unit,
     onApply: () -> Unit,
+    onStart: () -> Unit,
     onMove: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val centered = item is ExerciseItem.Workout
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -260,8 +294,9 @@ internal fun ExerciseRow(
                 onClick = onClick,
             )
             .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
-        // Numbers line up with the first line of the name.
-        verticalAlignment = Alignment.Top,
+        // Numbers line up with the first line of the name; a linked timer is centered like the
+        // Home rows it mirrors.
+        verticalAlignment = if (centered) Alignment.CenterVertically else Alignment.Top,
     ) {
         Column(Modifier.weight(1f)) {
             WholeWordsText(
@@ -279,28 +314,37 @@ internal fun ExerciseRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            // Only with something to apply: Increase *and* a weight (hidden while reordering).
-            // AnimatedContent keeps the outgoing value during the exit (after Apply the exercise
-            // is back to Repeat, so the new state has no value).
-            AnimatedContent(
-                targetState = item.nextWeightHalfKg.takeUnless { isReordering },
-                transitionSpec = { fadeIn() togetherWith fadeOut() using SizeTransform(clip = false) },
-                label = "nextWeight",
-            ) { next ->
-                if (next != null) {
-                    NextWeightLine(
-                        exerciseName = item.name,
-                        nextWeight = weightFormat.number(next),
-                        nextWeightSpoken = weightFormat.withUnit(next),
-                        onApply = onApply,
-                    )
+            when (item) {
+                is ExerciseItem.Reps ->
+                    // Only with something to apply: Increase *and* a weight (hidden while
+                    // reordering). AnimatedContent keeps the outgoing value during the exit
+                    // (after Apply the exercise is back to Repeat, so the new state has no value).
+                    AnimatedContent(
+                        targetState = item.nextWeightHalfKg.takeUnless { isReordering },
+                        transitionSpec = { fadeIn() togetherWith fadeOut() using SizeTransform(clip = false) },
+                        label = "nextWeight",
+                    ) { next ->
+                        if (next != null) {
+                            NextWeightLine(
+                                exerciseName = item.name,
+                                nextWeight = weightFormat.number(next),
+                                nextWeightSpoken = weightFormat.withUnit(next),
+                                onApply = onApply,
+                            )
+                        }
+                    }
+
+                is ExerciseItem.Timed -> AnimatedVisibility(visible = !isReordering) {
+                    StartLine(exerciseName = item.name, onStart = onStart)
                 }
+
+                is ExerciseItem.Workout -> WorkoutLinkLine(link = item.link)
             }
         }
         AnimatedContent(
             targetState = isReordering,
             transitionSpec = { fadeIn() togetherWith fadeOut() },
-            contentAlignment = Alignment.TopEnd,
+            contentAlignment = if (centered) Alignment.CenterEnd else Alignment.TopEnd,
             label = "exerciseColumns",
         ) { reordering ->
             if (reordering) {
@@ -309,60 +353,227 @@ internal fun ExerciseRow(
                     isFirst = isFirst,
                     isLast = isLast,
                     onMove = onMove,
-                    modifier = Modifier.offset(y = firstLineTargetOffset()),
+                    modifier = if (centered) Modifier else Modifier.offset(y = firstLineTargetOffset()),
                 )
             } else {
-                NumberColumns(item = item, weightFormat = weightFormat, onToggleProgression = onToggleProgression)
+                when (item) {
+                    is ExerciseItem.Reps -> RepsColumns(item, weightFormat, onToggleProgression)
+                    is ExerciseItem.Timed -> TimedColumns(item, onToggleProgression)
+                    is ExerciseItem.Workout -> WorkoutColumns(item, onStart)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun NumberColumns(item: ExerciseItem, weightFormat: WeightFormat, onToggleProgression: () -> Unit) {
-    val numberStyle = AppTextStyles.numberSmall
-    // Values shrink rather than wrap (large font scale) so the columns stay aligned.
-    val autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = numberStyle.fontSize)
+private fun RepsColumns(item: ExerciseItem.Reps, weightFormat: WeightFormat, onToggleProgression: () -> Unit) {
     val spoken = listOfNotNull(
         pluralStringResource(Res.plurals.a11y_sets, item.sets, item.sets),
         pluralStringResource(Res.plurals.a11y_reps, item.reps, item.reps),
         item.weightHalfKg?.let(weightFormat::withUnit) ?: stringResource(Res.string.a11y_no_weight),
     ).joinToString(", ")
     Row(verticalAlignment = Alignment.Top) {
-        Row(Modifier.clearAndSetSemantics { contentDescription = spoken }) {
-            Text(
-                text = stringResource(Res.string.exercise_sets_reps, item.sets, item.reps),
-                style = numberStyle,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                softWrap = false,
-                autoSize = autoSize,
-                modifier = Modifier.width(SetsColumnWidth),
-            )
-            Text(
-                // Weight without unit (the column header says kg); a dash for bodyweight.
-                text = item.weightHalfKg?.let(weightFormat::number) ?: "—",
-                style = numberStyle,
-                color = if (item.weightHalfKg != null) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                textAlign = TextAlign.End,
-                maxLines = 1,
-                softWrap = false,
-                autoSize = autoSize,
-                modifier = Modifier.width(WeightColumnWidth),
-            )
-        }
+        ValueColumns(
+            setsText = stringResource(Res.string.exercise_sets_reps, item.sets, item.reps),
+            // Weight without unit (the column header says kg); a dash for bodyweight.
+            weightText = item.weightHalfKg?.let(weightFormat::number),
+            spoken = spoken,
+        )
         ProgressionToggle(
             exerciseName = item.name,
             progression = item.progression,
-            incrementHalfKg = item.incrementHalfKg,
-            weightFormat = weightFormat,
+            stateText = if (item.progression == Progression.Increase) {
+                stringResource(Res.string.a11y_progression_increase_state, weightFormat.withUnit(item.incrementHalfKg))
+            } else {
+                stringResource(Res.string.a11y_progression_repeat_state)
+            },
             onToggle = onToggleProgression,
             modifier = Modifier.offset(y = firstLineTargetOffset()),
+        )
+    }
+}
+
+/** "20:00" or "3 × 0:45" in the sets column, a dash for the weight, A/R as a reminder. */
+@Composable
+private fun TimedColumns(item: ExerciseItem.Timed, onToggleProgression: () -> Unit) {
+    val duration = formatSeconds(item.durationSeconds)
+    val spoken = listOf(
+        if (item.sets > 1) {
+            pluralStringResource(Res.plurals.a11y_sets, item.sets, item.sets) + ", " +
+                stringResource(Res.string.a11y_timed_each, duration)
+        } else {
+            duration
+        },
+        stringResource(Res.string.a11y_no_weight),
+    ).joinToString(", ")
+    Row(verticalAlignment = Alignment.Top) {
+        ValueColumns(setsText = item.summary, weightText = null, spoken = spoken)
+        ProgressionToggle(
+            exerciseName = item.name,
+            progression = item.progression,
+            stateText = stringResource(
+                if (item.progression == Progression.Increase) {
+                    Res.string.a11y_progression_increase_time_state
+                } else {
+                    Res.string.a11y_progression_repeat_time_state
+                },
+            ),
+            onToggle = onToggleProgression,
+            modifier = Modifier.offset(y = firstLineTargetOffset()),
+        )
+    }
+}
+
+/** Sets and kg columns (fixed widths); [weightText] `null` shows a dash. */
+@Composable
+private fun ValueColumns(setsText: String, weightText: String?, spoken: String) {
+    val numberStyle = AppTextStyles.numberSmall
+    // Values shrink rather than wrap (large font scale) so the columns stay aligned.
+    val autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = numberStyle.fontSize)
+    Row(Modifier.clearAndSetSemantics { contentDescription = spoken }) {
+        Text(
+            text = setsText,
+            style = numberStyle,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
+            autoSize = autoSize,
+            modifier = Modifier.width(SetsColumnWidth),
+        )
+        Text(
+            text = weightText ?: "—",
+            style = numberStyle,
+            color = if (weightText != null) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            softWrap = false,
+            autoSize = autoSize,
+            modifier = Modifier.width(WeightColumnWidth),
+        )
+    }
+}
+
+/** Linked timer: big total duration and ▶, as on the Home; nothing to start if it is gone. */
+@Composable
+private fun WorkoutColumns(item: ExerciseItem.Workout, onStart: () -> Unit) {
+    val link = item.link as? WorkoutLink.Found ?: return
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = formatSeconds(link.totalSeconds),
+            style = AppTextStyles.numberLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(start = 8.dp).clearAndSetSemantics { },
+        )
+        IconButton(
+            onClick = onStart,
+            colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+        ) {
+            Icon(
+                painterResource(Res.drawable.ic_play),
+                stringResource(Res.string.a11y_start, item.name),
+                modifier = Modifier.size(32.dp),
+            )
+        }
+    }
+}
+
+/** Under the name of a linked timer: a discreet timer icon and the compact summary, or "Timer deleted". */
+@Composable
+private fun WorkoutLinkLine(link: WorkoutLink) {
+    val timerLabel = stringResource(Res.string.exercise_kind_workout)
+    Row(
+        modifier = Modifier.padding(top = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        when (link) {
+            is WorkoutLink.Found -> {
+                val spoken = stringResource(
+                    Res.string.home_summary,
+                    formatSeconds(link.totalSeconds),
+                    pluralStringResource(Res.plurals.home_sets, link.config.sets, link.config.sets),
+                    pluralStringResource(Res.plurals.home_cycles, link.config.plan.count, link.config.plan.count),
+                )
+                LinkIcon(Res.drawable.ic_timer, MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    text = link.config.compactSummary(stringResource(Res.string.home_custom_cycles)),
+                    style = MaterialTheme.typography.titleMedium.merge(TabularNumbers),
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { contentDescription = "$timerLabel ${link.workoutName}, $spoken" },
+                )
+            }
+
+            WorkoutLink.Deleted -> {
+                LinkIcon(Res.drawable.ic_error, MaterialTheme.colorScheme.error)
+                Text(
+                    text = stringResource(Res.string.routine_workout_deleted),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+
+            // Workouts unreadable: only say that it is a timer.
+            WorkoutLink.Unknown -> {
+                LinkIcon(Res.drawable.ic_timer, MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    text = timerLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinkIcon(icon: DrawableResource, tint: Color) {
+    Icon(
+        painterResource(icon),
+        contentDescription = null,
+        tint = tint,
+        modifier = Modifier.padding(end = 6.dp).size(18.dp),
+    )
+}
+
+/** "▶ Start" under a timed exercise: a text action with a 48 dp target, like "Apply". */
+@Composable
+private fun StartLine(exerciseName: String, onStart: () -> Unit) {
+    val label = stringResource(Res.string.a11y_start, exerciseName)
+    Row(
+        modifier = Modifier
+            // The triangle (inset in its 24-unit icon box) lines up with the name; the extra
+            // width on the left is touch target.
+            .offset(x = (-11).dp)
+            .heightIn(min = 48.dp)
+            .clip(MaterialTheme.shapes.small)
+            .clickable(role = Role.Button, onClick = onStart)
+            .clearAndSetSemantics {
+                contentDescription = label
+                role = Role.Button
+            }
+            .padding(start = 2.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painterResource(Res.drawable.ic_play),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(28.dp),
+        )
+        Spacer(Modifier.width(2.dp))
+        Text(
+            text = stringResource(Res.string.action_start),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
         )
     }
 }
@@ -375,8 +586,8 @@ private fun NumberColumns(item: ExerciseItem, weightFormat: WeightFormat, onTogg
 private fun ProgressionToggle(
     exerciseName: String,
     progression: Progression,
-    incrementHalfKg: Int,
-    weightFormat: WeightFormat,
+    /** Announced state, e.g. "Increase by 2 kg" or "Repeat the time". */
+    stateText: String,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -388,11 +599,6 @@ private fun ProgressionToggle(
         label = "progressionLetter",
     )
     val label = stringResource(Res.string.a11y_progression, exerciseName)
-    val stateText = if (increase) {
-        stringResource(Res.string.a11y_progression_increase_state, weightFormat.withUnit(incrementHalfKg))
-    } else {
-        stringResource(Res.string.a11y_progression_repeat_state)
-    }
     Box(
         modifier = modifier
             .size(ProgressionColumnWidth)

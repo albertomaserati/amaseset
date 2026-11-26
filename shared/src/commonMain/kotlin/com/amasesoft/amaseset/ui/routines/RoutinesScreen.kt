@@ -70,6 +70,7 @@ import com.amasesoft.amaseset.components.rememberWeightFormat
 import com.amasesoft.amaseset.domain.MAX_EXERCISES_PER_ROUTINE
 import com.amasesoft.amaseset.domain.MAX_ROUTINES
 import com.amasesoft.amaseset.domain.Progression
+import com.amasesoft.amaseset.domain.WorkoutConfig
 import com.amasesoft.amaseset.theme.AppTextStyles
 import com.amasesoft.amaseset.theme.AppTheme
 import com.amasesoft.amaseset.theme.CondensedFontFamily
@@ -114,6 +115,8 @@ fun RoutinesScreen(
     onEditExercise: (routineId: Long, exerciseId: Long) -> Unit,
     onManage: () -> Unit,
     onSettings: () -> Unit,
+    /** ▶ on a timed exercise or a linked timer; [workoutId] is the saved workout whose use is counted. */
+    onStartRun: (config: WorkoutConfig, title: String, workoutId: Long?) -> Unit,
     bottomBar: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -121,11 +124,13 @@ fun RoutinesScreen(
     val scope = rememberCoroutineScope()
     val weightFormat = rememberWeightFormat()
     val currentWeightFormat by rememberUpdatedState(weightFormat)
+    val currentOnStartRun by rememberUpdatedState(onStartRun)
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 RoutinesEvent.StorageError -> snackbarHostState.showSnackbar(getString(Res.string.storage_error))
+                is RoutinesEvent.StartRun -> currentOnStartRun(event.config, event.title, event.workoutId)
                 RoutinesEvent.RoutineLimitReached ->
                     snackbarHostState.showSnackbar(getString(Res.string.routine_limit_reached, MAX_ROUTINES))
 
@@ -267,6 +272,7 @@ fun RoutinesScreen(
                                 onClick = { selected?.let { onEditExercise(it.id, item.id) } },
                                 onToggleProgression = { viewModel.toggleProgression(item.id) },
                                 onApply = { viewModel.applyIncrease(item.id) },
+                                onStart = { viewModel.start(item.id) },
                                 onMove = { offset -> viewModel.moveExercise(item.id, offset) },
                             )
                         }
@@ -442,24 +448,28 @@ private fun ExerciseRowPreview() {
     AppTheme {
         Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
             val format = rememberWeightFormat()
+            val items = listOf(
+                ExerciseItem.Reps(1, "Panca manubri", "Schiena appoggiata", 4, 8, 29, Progression.Increase, 4, 33),
+                ExerciseItem.Reps(2, "Trazioni", "", 3, 10, null, Progression.Repeat, 4, null),
+                ExerciseItem.Timed(3, "Plank", "", 3, 45, Progression.Increase, WorkoutConfig.Default),
+                ExerciseItem.Workout(
+                    4, "Tabata", "",
+                    WorkoutLink.Found(9, "Tabata", WorkoutConfig.Default, 240),
+                ),
+                ExerciseItem.Workout(5, "HIIT", "", WorkoutLink.Deleted),
+            )
             ColumnsHeader()
-            ExerciseRow(
-                item = ExerciseItem(1, "Panca manubri", "Schiena appoggiata", 4, 8, 29, Progression.Increase, 4, 33),
-                weightFormat = format,
-                isReordering = false,
-                isFirst = true,
-                isLast = false,
-                onClick = {}, onToggleProgression = {}, onApply = {}, onMove = {},
-            )
-            RowDivider()
-            ExerciseRow(
-                item = ExerciseItem(2, "Trazioni", "", 3, 10, null, Progression.Repeat, 4, null),
-                weightFormat = format,
-                isReordering = false,
-                isFirst = false,
-                isLast = true,
-                onClick = {}, onToggleProgression = {}, onApply = {}, onMove = {},
-            )
+            items.forEachIndexed { index, item ->
+                if (index > 0) RowDivider()
+                ExerciseRow(
+                    item = item,
+                    weightFormat = format,
+                    isReordering = false,
+                    isFirst = index == 0,
+                    isLast = index == items.lastIndex,
+                    onClick = {}, onToggleProgression = {}, onApply = {}, onStart = {}, onMove = {},
+                )
+            }
         }
     }
 }

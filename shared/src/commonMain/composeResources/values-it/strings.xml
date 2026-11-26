@@ -191,6 +191,10 @@
     <string name="progression_increase_letter">A</string>
     <string name="progression_repeat_letter">R</string>
     <string name="exercise_next_short">Prossima %1$s</string>
+    <string name="routine_workout_deleted">Timer eliminato</string>
+    <string name="a11y_timed_each">%1$s ciascuna</string>
+    <string name="a11y_progression_increase_time_state">Aumenta il tempo</string>
+    <string name="a11y_progression_repeat_time_state">Ripeti il tempo</string>
     <string name="a11y_no_weight">senza peso</string>
     <plurals name="a11y_sets">
         <item quantity="one">%1$d serie</item>

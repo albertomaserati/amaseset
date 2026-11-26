@@ -490,7 +490,7 @@ private fun PhaseContent(
         val text = if (seconds >= 60) formatSeconds(seconds) else seconds.toString()
         // Countdown digits scale with the ring (independent of the user font scale, which
         // would otherwise push them out of the circle); m:ss gets a smaller size.
-        val style = countdownStyle(ringSize, longText = text.length > 3)
+        val style = countdownStyle(ringSize, length = text.length)
         AnimatedContent(
             targetState = text,
             transitionSpec = {
@@ -724,9 +724,17 @@ private fun TextStyle.fitRing(ringSize: Dp, fraction: Float): TextStyle {
     }
 }
 
-/** Countdown digits sized from the ring side: about 42% for "20", 30% for "1:30" (condensed digits). */
+/**
+ * Countdown digits sized from the ring side: about 42% for "20", 30% for "1:30" and "12:30",
+ * 21% for "1:30:00" (timed gym exercises go up to 3 hours) (condensed digits).
+ */
 @Composable
-private fun countdownStyle(ringSize: Dp, longText: Boolean): TextStyle {
-    val size = with(LocalDensity.current) { (ringSize * if (longText) 0.30f else 0.42f).toSp() }
+private fun countdownStyle(ringSize: Dp, length: Int): TextStyle {
+    val factor = when {
+        length <= 3 -> 0.42f
+        length <= 5 -> 0.30f
+        else -> 0.21f
+    }
+    val size = with(LocalDensity.current) { (ringSize * factor).toSp() }
     return CountdownTextStyle.copy(fontSize = size, lineHeight = size)
 }

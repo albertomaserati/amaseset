@@ -146,7 +146,7 @@ fun AppNavHost(
         }
 
         composable<RoutinesRoute> { entry ->
-            val viewModel = viewModel { RoutinesViewModel(container.gymRepository) }
+            val viewModel = viewModel { RoutinesViewModel(container.gymRepository, container.workoutRepository) }
             RoutinesScreen(
                 viewModel = viewModel,
                 onAddExercise = { routineId ->
@@ -157,6 +157,9 @@ fun AppNavHost(
                 },
                 onManage = { entry.ifResumed { navController.navigate(ManageRoutinesRoute) { launchSingleTop = true } } },
                 onSettings = { entry.ifResumed { navController.navigate(SettingsRoute) } },
+                // Timed exercise: no workoutId (no use counted); linked timer: as from the Home.
+                // Same double-tap guard; back from the run returns to this tab.
+                onStartRun = { config, title, workoutId -> entry.startRun(config, title, workoutId) },
                 bottomBar = { MainTabsBar(selected = MainTab.Routines, onSelect = { entry.switchTab(it) }) },
             )
         }

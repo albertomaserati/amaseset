@@ -89,7 +89,7 @@ fun ManageRoutinesScreen(viewModel: ManageRoutinesViewModel, onBack: () -> Unit)
                 RoutinesEvent.RoutineLimitReached ->
                     snackbarHostState.showSnackbar(getString(Res.string.routine_limit_reached, MAX_ROUTINES))
 
-                RoutinesEvent.ExerciseLimitReached, is RoutinesEvent.IncreaseApplied -> Unit
+                RoutinesEvent.ExerciseLimitReached, is RoutinesEvent.IncreaseApplied, is RoutinesEvent.StartRun -> Unit
             }
         }
     }
