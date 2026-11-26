@@ -338,7 +338,7 @@ internal fun ExerciseRow(
                     StartLine(exerciseName = item.name, onStart = onStart)
                 }
 
-                is ExerciseItem.Workout -> WorkoutLinkLine(link = item.link)
+                is ExerciseItem.Workout -> WorkoutLinkLine(link = item.link, exerciseName = item.name)
             }
         }
         AnimatedContent(
@@ -485,9 +485,13 @@ private fun WorkoutColumns(item: ExerciseItem.Workout, onStart: () -> Unit) {
     }
 }
 
-/** Under the name of a linked timer: a discreet timer icon and the compact summary, or "Timer deleted". */
+/**
+ * Under the name of a linked timer: a discreet timer icon and the compact summary, preceded by
+ * the workout's name when the exercise is called differently ("Tabata · 1 × 8 · 20/10"), or
+ * "Timer deleted".
+ */
 @Composable
-private fun WorkoutLinkLine(link: WorkoutLink) {
+private fun WorkoutLinkLine(link: WorkoutLink, exerciseName: String) {
     val timerLabel = stringResource(Res.string.exercise_kind_workout)
     Row(
         modifier = Modifier.padding(top = 2.dp),
@@ -502,8 +506,14 @@ private fun WorkoutLinkLine(link: WorkoutLink) {
                     pluralStringResource(Res.plurals.home_cycles, link.config.plan.count, link.config.plan.count),
                 )
                 LinkIcon(Res.drawable.ic_timer, MaterialTheme.colorScheme.onSurfaceVariant)
+                val compact = link.config.compactSummary(stringResource(Res.string.home_custom_cycles))
+                val workoutName = link.workoutName.trim()
                 Text(
-                    text = link.config.compactSummary(stringResource(Res.string.home_custom_cycles)),
+                    text = if (workoutName.equals(exerciseName.trim(), ignoreCase = true)) {
+                        compact
+                    } else {
+                        "$workoutName · $compact"
+                    },
                     style = MaterialTheme.typography.titleMedium.merge(TabularNumbers),
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,

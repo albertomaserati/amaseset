@@ -28,5 +28,7 @@ class NavGraphIosTest {
             composable<RunRoute> {}
         }.build()
         assertNotNull(graph.findNode<EditorRoute>())
+        // RunRoute has a Boolean argument (cyclesAreSets): a built-in NavType, no typeMap.
+        assertNotNull(graph.findNode<RunRoute>())
     }
 }

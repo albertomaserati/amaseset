@@ -20,6 +20,16 @@ data class WorkoutStore(
 ) {
     companion object {
         const val CURRENT_SCHEMA_VERSION = 1
+
+        /**
+         * Replaces a corrupted `workouts.json`. Gym exercises link workouts by id (`gym.json`
+         * survives), so new ids must never reuse the lost ones: [nextId] restarts from the current
+         * time in milliseconds, far above any id assigned by the counter so far (and above the
+         * ids of an earlier replacement, unless thousands of workouts per millisecond were made).
+         * Chosen over storing a creation date in every link: no change to `gym.json`, and old
+         * links to lost workouts simply show as deleted.
+         */
+        fun afterCorruption(nowEpochMillis: Long): WorkoutStore = WorkoutStore(nextId = nowEpochMillis.coerceAtLeast(1))
     }
 }
 

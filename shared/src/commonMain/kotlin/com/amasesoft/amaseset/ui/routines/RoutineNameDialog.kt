@@ -39,8 +39,16 @@ sealed interface RoutinesEvent {
     /** "Apply" done: the screen shows "Weight updated to ..." with Undo. */
     data class IncreaseApplied(val applied: AppliedIncrease) : RoutinesEvent
 
-    /** ▶ on a timed exercise or a linked workout ([workoutId] = the use to count, if any). */
-    data class StartRun(val config: WorkoutConfig, val title: String, val workoutId: Long?) : RoutinesEvent
+    /**
+     * ▶ on a timed exercise or a linked workout ([workoutId] = the use to count, if any;
+     * [cyclesAreSets] for a timed exercise, whose cycles are its sets).
+     */
+    data class StartRun(
+        val config: WorkoutConfig,
+        val title: String,
+        val workoutId: Long?,
+        val cyclesAreSets: Boolean = false,
+    ) : RoutinesEvent
 }
 
 /**

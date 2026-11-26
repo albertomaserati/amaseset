@@ -51,12 +51,17 @@ internal class JsonOkioSerializer<T>(
  * Creates a JSON-backed DataStore in [directory]. Must be called once per file per process
  * (DataStore requires a single active instance per file): [com.amasesoft.amaseset.di.AppContainer]
  * guarantees it.
+ *
+ * @param defaultValue content of a missing file.
+ * @param onCorruption content that replaces a corrupted file (after the `.bak` copy); the
+ *   default value unless the file needs something else (see [WorkoutStore.afterCorruption]).
  */
 internal fun <T> createJsonDataStore(
     directory: String,
     fileName: String,
     serializer: KSerializer<T>,
     defaultValue: T,
+    onCorruption: () -> T = { defaultValue },
 ): DataStore<T> {
     val path = "$directory/$fileName".toPath()
     return DataStoreFactory.create(
@@ -69,7 +74,7 @@ internal fun <T> createJsonDataStore(
         // then fall back to defaults.
         corruptionHandler = ReplaceFileCorruptionHandler {
             backupCorruptedFile(path)
-            defaultValue
+            onCorruption()
         },
         scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
     )

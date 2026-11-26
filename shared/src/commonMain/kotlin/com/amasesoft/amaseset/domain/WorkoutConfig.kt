@@ -122,8 +122,8 @@ data class WorkoutConfig(
         val prepareSeconds = 0..600
         val workSeconds = 1..3600
 
-        /** What the run screen accepts: up to 3 hours, for timed gym exercises ([ExerciseLimits.durationSeconds]). */
-        val runnableWorkSeconds = 1..3 * 3600
+        /** What the run screen accepts: up to 3 hours, for timed gym exercises (same range by construction). */
+        val runnableWorkSeconds: IntRange get() = ExerciseLimits.durationSeconds
         val restSeconds = 0..3600
         val cycles = 1..50
         val sets = 1..30

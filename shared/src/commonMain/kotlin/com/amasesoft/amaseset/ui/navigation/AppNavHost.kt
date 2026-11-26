@@ -48,9 +48,18 @@ data class EditorRoute(val mode: EditorMode, val workoutId: Long = NO_ID)
 /** Must be passed to `composable<EditorRoute>`: see [enumNavType]. */
 internal val EditorRouteTypeMap = mapOf(typeOf<EditorMode>() to enumNavType<EditorMode>())
 
-/** The configuration travels with the route, so quick (unsaved) workouts need no storage. */
+/**
+ * The configuration travels with the route, so quick (unsaved) workouts need no storage.
+ * [cyclesAreSets]: a timed gym exercise, whose cycles are shown as sets. A Boolean (not an
+ * enum), so no `typeMap` is needed.
+ */
 @Serializable
-data class RunRoute(val configJson: String, val title: String? = null, val workoutId: Long = NO_ID)
+data class RunRoute(
+    val configJson: String,
+    val title: String? = null,
+    val workoutId: Long = NO_ID,
+    val cyclesAreSets: Boolean = false,
+)
 
 @Serializable
 data object SettingsRoute
@@ -88,12 +97,18 @@ fun AppNavHost(
     tenSecondWarning: Boolean,
     runBackground: RunBackground,
 ) {
-    fun NavBackStackEntry.startRun(config: WorkoutConfig, title: String?, workoutId: Long?) = ifResumed {
+    fun NavBackStackEntry.startRun(
+        config: WorkoutConfig,
+        title: String?,
+        workoutId: Long?,
+        cyclesAreSets: Boolean = false,
+    ) = ifResumed {
         navController.navigate(
             RunRoute(
                 configJson = StorageJson.encodeToString(WorkoutConfig.serializer(), config),
                 title = title,
                 workoutId = workoutId ?: NO_ID,
+                cyclesAreSets = cyclesAreSets,
             ),
         ) { launchSingleTop = true }
     }
@@ -159,7 +174,7 @@ fun AppNavHost(
                 onSettings = { entry.ifResumed { navController.navigate(SettingsRoute) } },
                 // Timed exercise: no workoutId (no use counted); linked timer: as from the Home.
                 // Same double-tap guard; back from the run returns to this tab.
-                onStartRun = { config, title, workoutId -> entry.startRun(config, title, workoutId) },
+                onStartRun = { run -> entry.startRun(run.config, run.title, run.workoutId, run.cyclesAreSets) },
                 bottomBar = { MainTabsBar(selected = MainTab.Routines, onSelect = { entry.switchTab(it) }) },
             )
         }
@@ -216,6 +231,7 @@ fun AppNavHost(
                 tenSecondWarning = tenSecondWarning,
                 runBackground = runBackground,
                 onClose = { entry.back() },
+                cyclesAreSets = route.cyclesAreSets,
             )
         }
 

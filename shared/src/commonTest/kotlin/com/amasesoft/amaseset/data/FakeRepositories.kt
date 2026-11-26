@@ -19,7 +19,17 @@ class FakeWorkoutRepository(initial: WorkoutStore = WorkoutStore()) : WorkoutRep
         if (failReads) throw okio.IOException("unreadable")
         emitAll(store.map { it.workouts })
     }
-    override suspend fun get(id: Long) = store.value.workouts.firstOrNull { it.id == id }
+    /** When true, [get] fails like an unreadable file. */
+    var failGet = false
+
+    /** When true, [get] finds nothing (the workout was deleted after the list was read). */
+    var getFindsNothing = false
+
+    override suspend fun get(id: Long): SavedWorkout? {
+        if (failGet) throw okio.IOException("unreadable")
+        if (getFindsNothing) return null
+        return store.value.workouts.firstOrNull { it.id == id }
+    }
 
     override suspend fun create(name: String, description: String, config: WorkoutConfig): SaveResult {
         val (s, r) = store.value.create(name, description, config, 0)

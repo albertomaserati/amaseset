@@ -51,6 +51,16 @@ class RunViewModelTest {
     private fun savedWorkoutRepo() = FakeWorkoutRepository(WorkoutStore().create("W", "", config, 0).first)
 
     @Test
+    fun aTimedExerciseLongerThanOneHourIsNotCut() = runTest(dispatcher) {
+        // Ciclette 2:00:00: over the 1-hour limit of the timer editor, within runnableWorkSeconds.
+        val bike = WorkoutConfig(prepareSeconds = 0, sets = 1, restBetweenSetsSeconds = 0, plan = CyclePlan.Uniform(7200, 0, 1))
+        val vm = RunViewModel(bike, "Bike", null, FakeWorkoutRepository(), SavedStateHandle(), timeSource = testScheduler.timeSource)
+        runCurrent()
+        assertEquals(7200, vm.state.value.position.displayTotalSeconds)
+        assertEquals(7200, vm.state.value.currentStep?.durationSeconds)
+    }
+
+    @Test
     fun finishesExactlyAtTotalDurationWithoutDrift() = runTest(dispatcher) {
         val vm = newViewModel()
         advanceTimeBy(27_900)

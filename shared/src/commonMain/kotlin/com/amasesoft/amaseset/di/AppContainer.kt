@@ -10,6 +10,7 @@ import com.amasesoft.amaseset.data.SettingsRepository
 import com.amasesoft.amaseset.data.WorkoutRepository
 import com.amasesoft.amaseset.data.WorkoutStore
 import com.amasesoft.amaseset.data.createJsonDataStore
+import com.amasesoft.amaseset.data.currentEpochMillis
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,7 +30,14 @@ import kotlinx.coroutines.flow.stateIn
 class AppContainer(storageDirectory: String, val appVersion: AppVersion) {
 
     val workoutRepository: WorkoutRepository = DataStoreWorkoutRepository(
-        createJsonDataStore(storageDirectory, "workouts.json", WorkoutStore.serializer(), WorkoutStore()),
+        createJsonDataStore(
+            storageDirectory,
+            "workouts.json",
+            WorkoutStore.serializer(),
+            WorkoutStore(),
+            // Never reuse the ids of lost workouts: gym exercises link them by id.
+            onCorruption = { WorkoutStore.afterCorruption(currentEpochMillis()) },
+        ),
     )
 
     val settingsRepository: SettingsRepository = DataStoreSettingsRepository(

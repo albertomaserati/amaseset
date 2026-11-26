@@ -123,6 +123,8 @@ import com.amasesoft.amaseset.resources.run_last_activity
 import com.amasesoft.amaseset.resources.run_next
 import com.amasesoft.amaseset.resources.run_paused
 import com.amasesoft.amaseset.resources.run_progress
+import com.amasesoft.amaseset.resources.run_progress_cycles
+import com.amasesoft.amaseset.resources.run_progress_exercise_sets
 import com.amasesoft.amaseset.resources.run_stop_message
 import com.amasesoft.amaseset.resources.run_stop_title
 import com.amasesoft.amaseset.resources.run_total_remaining
@@ -135,6 +137,8 @@ fun RunScreen(
     /** From the settings; a change applies right away, also during a workout. */
     runBackground: RunBackground,
     onClose: () -> Unit,
+    /** A timed gym exercise: its cycles are shown as sets ("SET 1 / 3"). */
+    cyclesAreSets: Boolean = false,
 ) {
     val uiState = viewModel.state.collectAsStateWithLifecycle()
     val cuePlayer = rememberCuePlayer()
@@ -178,7 +182,12 @@ fun RunScreen(
         viewModel.onIntent(RunIntent.Pause)
     }
 
-    RunContent(stateHolder = uiState, runBackground = runBackground, onIntent = viewModel::onIntent)
+    RunContent(
+        stateHolder = uiState,
+        runBackground = runBackground,
+        cyclesAreSets = cyclesAreSets,
+        onIntent = viewModel::onIntent,
+    )
 }
 
 /**
@@ -189,6 +198,7 @@ fun RunScreen(
 private fun RunContent(
     stateHolder: State<RunUiState>,
     runBackground: RunBackground,
+    cyclesAreSets: Boolean,
     onIntent: (RunIntent) -> Unit,
 ) {
     val status by remember { derivedStateOf { stateHolder.value.status } }
@@ -274,7 +284,7 @@ private fun RunContent(
         }
         val progressLine: @Composable () -> Unit = {
             if (status != RunStatus.Finished) {
-                ProgressLine(stateHolder, totalSets, totalCycles, colors.ink)
+                ProgressLine(stateHolder, totalSets, totalCycles, cyclesAreSets, colors.ink)
             }
         }
         val details: @Composable () -> Unit = {
@@ -386,12 +396,23 @@ private fun RunTopBar(
     }
 }
 
-/** "CYCLE 1 / 8 · SET 1 / 1" in condensed capitals. */
+/** "CYCLE 1 / 8 · SET 1 / 2", "CYCLE 1 / 8" or "SET 1 / 3" ([progressLabel]) in condensed capitals. */
 @Composable
-private fun ProgressLine(stateHolder: State<RunUiState>, totalSets: Int, totalCycles: Int, ink: Color) {
+private fun ProgressLine(
+    stateHolder: State<RunUiState>,
+    totalSets: Int,
+    totalCycles: Int,
+    cyclesAreSets: Boolean,
+    ink: Color,
+) {
     val setNumber by remember { derivedStateOf { stateHolder.value.currentStep?.setNumber ?: 0 } }
     val cycleNumber by remember { derivedStateOf { stateHolder.value.currentStep?.cycleNumber ?: 0 } }
-    val text = stringResource(Res.string.run_progress, cycleNumber, totalCycles, setNumber, totalSets)
+    val text = when (val label = progressLabel(cycleNumber, totalCycles, setNumber, totalSets, cyclesAreSets)) {
+        is ProgressLabel.CyclesAndSets ->
+            stringResource(Res.string.run_progress, label.cycle, label.totalCycles, label.set, label.totalSets)
+        is ProgressLabel.Cycles -> stringResource(Res.string.run_progress_cycles, label.cycle, label.totalCycles)
+        is ProgressLabel.ExerciseSets -> stringResource(Res.string.run_progress_exercise_sets, label.set, label.totalSets)
+    }
     Text(
         text = text.uppercase(),
         style = AppTextStyles.condensedLabel,

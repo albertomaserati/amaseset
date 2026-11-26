@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -160,12 +162,7 @@ class ExerciseEditorViewModel(
     val events: Flow<ExerciseEditorEvent> = _events.receiveAsFlow()
 
     init {
-        // The saved workouts for the "Timer" kind; a link follows the workout, so the list is live.
-        workoutRepository.workouts
-            .map<List<SavedWorkout>, WorkoutChoices> { list -> WorkoutChoices.Loaded(list.map { it.toChoice() }) }
-            .catch { e -> if (e is IOException) emit(WorkoutChoices.Error) else throw e }
-            .onEach { choices -> _state.update { it.copy(workouts = choices) } }
-            .launchIn(viewModelScope)
+        loadWorkouts()
 
         viewModelScope.launch {
             if (exerciseId == null) {
@@ -183,6 +180,24 @@ class ExerciseEditorViewModel(
         }
     }
 
+    private var workoutsJob: Job? = null
+
+    /** The saved workouts for the "Timer" kind; a link follows the workout, so the list is live. */
+    private fun loadWorkouts() {
+        workoutsJob?.cancel()
+        workoutsJob = workoutRepository.workouts
+            .map<List<SavedWorkout>, WorkoutChoices> { list -> WorkoutChoices.Loaded(list.map { it.toChoice() }) }
+            .onStart { emit(WorkoutChoices.Loading) }
+            .catch { e -> if (e is IOException) emit(WorkoutChoices.Error) else throw e }
+            .onEach { choices -> _state.update { it.copy(workouts = choices) } }
+            .launchIn(viewModelScope)
+    }
+
+    /** "Retry" after a read error of `workouts.json` (also when the Timer kind is chosen again). */
+    fun retryWorkouts() {
+        if (_state.value.workouts == WorkoutChoices.Error) loadWorkouts()
+    }
+
     private fun loaded(draft: ExerciseDraft) {
         _state.update { it.copy(isLoading = false, draft = draft, savedDraft = draft) }
     }
@@ -195,7 +210,10 @@ class ExerciseEditorViewModel(
     fun setName(value: String) = _state.update { it.copy(draft = it.draft.copy(name = value), nameError = null) }
 
     /** Switches the form; the values of the other kinds stay in the draft until saved. */
-    fun setKind(value: ExerciseKind) = _state.update { it.copy(draft = it.draft.copy(kind = value), workoutError = null) }
+    fun setKind(value: ExerciseKind) {
+        _state.update { it.copy(draft = it.draft.copy(kind = value), workoutError = null) }
+        if (value == ExerciseKind.Workout) retryWorkouts()
+    }
 
     fun setDescription(value: String) = edit { it.copy(description = value.take(ExerciseLimits.DESCRIPTION_MAX_LENGTH)) }
     fun setSets(value: Int) = edit { it.copy(sets = value.coerceIn(ExerciseLimits.sets)) }

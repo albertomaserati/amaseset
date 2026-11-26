@@ -59,6 +59,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -115,8 +117,8 @@ fun RoutinesScreen(
     onEditExercise: (routineId: Long, exerciseId: Long) -> Unit,
     onManage: () -> Unit,
     onSettings: () -> Unit,
-    /** ▶ on a timed exercise or a linked timer; [workoutId] is the saved workout whose use is counted. */
-    onStartRun: (config: WorkoutConfig, title: String, workoutId: Long?) -> Unit,
+    /** ▶ on a timed exercise or a linked timer. */
+    onStartRun: (RoutinesEvent.StartRun) -> Unit,
     bottomBar: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -130,7 +132,7 @@ fun RoutinesScreen(
         viewModel.events.collect { event ->
             when (event) {
                 RoutinesEvent.StorageError -> snackbarHostState.showSnackbar(getString(Res.string.storage_error))
-                is RoutinesEvent.StartRun -> currentOnStartRun(event.config, event.title, event.workoutId)
+                is RoutinesEvent.StartRun -> currentOnStartRun(event)
                 RoutinesEvent.RoutineLimitReached ->
                     snackbarHostState.showSnackbar(getString(Res.string.routine_limit_reached, MAX_ROUTINES))
 
@@ -154,6 +156,10 @@ fun RoutinesScreen(
             }
         }
     }
+
+    // Back on the tab (from the editor, another tab or the background): an unreadable
+    // workouts file is read again.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.retryWorkouts() }
 
     // System back leaves the reorder mode first.
     NavigationBackHandler(

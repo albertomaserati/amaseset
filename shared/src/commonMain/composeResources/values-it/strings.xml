@@ -88,6 +88,8 @@
     <string name="phase_rest">Riposo</string>
     <string name="phase_set_rest">Riposo tra i set</string>
     <string name="run_progress">Ciclo %1$d / %2$d · Set %3$d / %4$d</string>
+    <string name="run_progress_cycles">Ciclo %1$d / %2$d</string>
+    <string name="run_progress_exercise_sets">Serie %1$d / %2$d</string>
     <string name="run_next">Prossimo · %1$s %2$s</string>
     <string name="run_last_activity">Ultima attività!</string>
     <string name="run_total_remaining">Tempo totale rimanente</string>
@@ -158,8 +160,8 @@
         <item quantity="other">%1$d cicli</item>
     </plurals>
     <string name="entry_out_of_range">Fuori intervallo: tra %1$s e %2$s</string>
-    <string name="editor_name_taken">Esiste già un workout con questo nome</string>
-    <string name="home_load_error">Impossibile leggere i workout</string>
+    <string name="editor_name_taken">Esiste già un allenamento con questo nome</string>
+    <string name="home_load_error">Impossibile leggere gli allenamenti</string>
     <string name="action_retry">Riprova</string>
     <!-- Schede principali -->
     <string name="tab_timer">Timer</string>
@@ -254,12 +256,12 @@
     <string name="exercise_rest_hint">Non dopo l’ultima serie</string>
     <string name="exercise_timed_increase_hint">Un promemoria: la prossima volta aumenta il tempo a mano</string>
     <string name="exercise_timed_repeat_hint">Mantieni lo stesso tempo la prossima volta</string>
-    <string name="exercise_workout_section">Timer salvato</string>
-    <string name="exercise_workout_hint">Un collegamento, non una copia: le modifiche al timer valgono anche qui</string>
-    <string name="exercise_workout_empty">Nessun timer salvato. Creane uno nella sezione Timer, poi collegalo qui.</string>
-    <string name="exercise_workout_deleted">Il timer collegato è stato eliminato. Scegline un altro.</string>
-    <string name="exercise_workout_required">Scegli un timer</string>
-    <string name="exercise_workout_load_error">Impossibile leggere i timer salvati</string>
+    <string name="exercise_workout_section">Allenamento salvato</string>
+    <string name="exercise_workout_hint">Un collegamento, non una copia: le modifiche all’allenamento valgono anche qui</string>
+    <string name="exercise_workout_empty">Nessun allenamento salvato. Creane uno nella sezione Timer, poi collegalo qui.</string>
+    <string name="exercise_workout_deleted">L’allenamento collegato è stato eliminato. Scegline un altro.</string>
+    <string name="exercise_workout_required">Scegli un allenamento</string>
+    <string name="exercise_workout_load_error">Impossibile leggere gli allenamenti salvati</string>
 
     <!-- Pesi -->
     <string name="decimal_separator">,</string>

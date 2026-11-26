@@ -294,4 +294,25 @@ class ExerciseEditorViewModelTest {
     }
 
     // endregion
+
+    @Test
+    fun unreadableWorkoutsCanBeReadAgain() = runTest(dispatcher) {
+        val workouts = workouts().apply { failReads = true }
+        val vm = ExerciseEditorViewModel(1, null, FakeGymRepository(store), workouts)
+        assertEquals(WorkoutChoices.Error, vm.state.value.workouts)
+        vm.retryWorkouts()
+        assertEquals(WorkoutChoices.Error, vm.state.value.workouts)
+
+        workouts.failReads = false
+        vm.retryWorkouts()
+        assertEquals(2, assertIs<WorkoutChoices.Loaded>(vm.state.value.workouts).workouts.size)
+
+        // Choosing the Timer kind also retries.
+        val failing = workouts().apply { failReads = true }
+        val other = ExerciseEditorViewModel(1, null, FakeGymRepository(store), failing)
+        assertEquals(WorkoutChoices.Error, other.state.value.workouts)
+        failing.failReads = false
+        other.setKind(ExerciseKind.Workout)
+        assertIs<WorkoutChoices.Loaded>(other.state.value.workouts)
+    }
 }

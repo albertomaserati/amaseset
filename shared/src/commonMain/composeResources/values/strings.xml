@@ -88,6 +88,8 @@
     <string name="phase_rest">Rest</string>
     <string name="phase_set_rest">Rest between sets</string>
     <string name="run_progress">Cycle %1$d / %2$d · Set %3$d / %4$d</string>
+    <string name="run_progress_cycles">Cycle %1$d / %2$d</string>
+    <string name="run_progress_exercise_sets">Set %1$d / %2$d</string>
     <string name="run_next">Next · %1$s %2$s</string>
     <string name="run_last_activity">Last activity!</string>
     <string name="run_total_remaining">Total remaining</string>
@@ -254,12 +256,12 @@
     <string name="exercise_rest_hint">Not after the last set</string>
     <string name="exercise_timed_increase_hint">A reminder: increase the time yourself next time</string>
     <string name="exercise_timed_repeat_hint">Keep the same time next time</string>
-    <string name="exercise_workout_section">Saved timer</string>
-    <string name="exercise_workout_hint">A link, not a copy: changes to the timer show up here too</string>
-    <string name="exercise_workout_empty">No saved timers yet. Create one in the Timer section, then link it here.</string>
-    <string name="exercise_workout_deleted">The linked timer was deleted. Choose another one.</string>
-    <string name="exercise_workout_required">Choose a timer</string>
-    <string name="exercise_workout_load_error">Couldn’t read your saved timers</string>
+    <string name="exercise_workout_section">Saved workout</string>
+    <string name="exercise_workout_hint">A link, not a copy: changes to the workout show up here too</string>
+    <string name="exercise_workout_empty">No saved workouts yet. Create one in the Timer section, then link it here.</string>
+    <string name="exercise_workout_deleted">The linked workout was deleted. Choose another one.</string>
+    <string name="exercise_workout_required">Choose a workout</string>
+    <string name="exercise_workout_load_error">Couldn’t read your saved workouts</string>
 
     <!-- Weights -->
     <string name="decimal_separator">.</string>

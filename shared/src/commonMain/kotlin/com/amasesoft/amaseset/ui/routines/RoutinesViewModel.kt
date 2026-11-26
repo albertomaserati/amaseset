@@ -151,13 +151,30 @@ class RoutinesViewModel(
     /** Selection shown immediately, while it is being written. */
     private val pendingSelection = MutableStateFlow<Long?>(null)
 
+    /** Each increment re-reads `workouts.json` after a read error ([retryWorkouts]). */
+    private val workoutsRetry = MutableStateFlow(0)
+    private var workoutsUnreadable = false
+
+    /**
+     * Linked workouts follow `workouts.json`; an unreadable workouts file must not hide the
+     * routines: those rows only lose their details ([WorkoutLink.Unknown]) until a retry.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val workouts: Flow<List<SavedWorkout>?> = workoutsRetry.flatMapLatest {
+        workoutRepository.workouts
+            .map<List<SavedWorkout>, List<SavedWorkout>?> {
+                workoutsUnreadable = false
+                it
+            }
+            .catch { e ->
+                if (e !is IOException) throw e
+                workoutsUnreadable = true
+                emit(null)
+            }
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private val load: Flow<GymLoad> = reloadTrigger.flatMapLatest {
-        // Linked workouts follow `workouts.json`; an unreadable workouts file must not hide the
-        // routines: those rows only lose their details ([WorkoutLink.Unknown]).
-        val workouts = workoutRepository.workouts
-            .map<List<SavedWorkout>, List<SavedWorkout>?> { it }
-            .catch { e -> if (e is IOException) emit(null) else throw e }
         combine(repository.store, workouts) { store, list -> GymLoad.Loaded(store, list) as GymLoad }
             .onStart { emit(GymLoad.Loading) }
             .catch { e -> if (e is IOException) emit(GymLoad.Error) else throw e }
@@ -201,9 +218,18 @@ class RoutinesViewModel(
         reorderRequested.value = enabled
     }
 
+    /**
+     * Reads `workouts.json` again if it could not be read (the linked timers are shown as
+     * unknown). Called when the tab comes back to the foreground and when switching routine.
+     */
+    fun retryWorkouts() {
+        if (workoutsUnreadable) workoutsRetry.update { it + 1 }
+    }
+
     /** Shows [id] and remembers it for the next launch. */
     fun select(id: Long) {
         if (id == state.value.selectedId) return
+        retryWorkouts()
         reorderRequested.value = false
         pendingSelection.value = id
         viewModelScope.launch {
@@ -261,7 +287,8 @@ class RoutinesViewModel(
         val item = state.value.exercises.firstOrNull { it.id == exerciseId } ?: return
         startJob = viewModelScope.launch {
             when (item) {
-                is ExerciseItem.Timed -> _events.send(RoutinesEvent.StartRun(item.config, item.name, workoutId = null))
+                is ExerciseItem.Timed ->
+                    _events.send(RoutinesEvent.StartRun(item.config, item.name, workoutId = null, cyclesAreSets = true))
                 is ExerciseItem.Workout -> {
                     val link = item.link as? WorkoutLink.Found ?: return@launch
                     val workout = try {

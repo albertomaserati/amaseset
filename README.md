@@ -111,4 +111,3 @@ Dependency versions are centralized in [`gradle/libs.versions.toml`](./gradle/li
 
 - No background execution: the run pauses when the app leaves the foreground and must be resumed manually.
 - Routines have no history and no workout mode: Apply overwrites the weight (Undo only right after).
-- A timed exercise runs as one set of cycles on the timer, so the run screen counts its sets as "cycles".

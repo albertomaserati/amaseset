@@ -320,4 +320,15 @@ class GymStoreTest {
     }
 
     // endregion
+
+    @Test
+    fun applyAndUndoDoNothingOnATimedExercise() {
+        val store = GymStore().withRoutine("A")
+            .withExercise(1, Exercise(0, "Plank", kind = ExerciseKind.Timed, progression = Progression.Increase))
+        val (applied, result) = store.applyIncrease(2)
+        assertNull(result)
+        assertSame(store, applied)
+        val fake = AppliedIncrease(ProgressSnapshot(2, weightHalfKg = 20, progression = Progression.Increase), newWeightHalfKg = 24)
+        assertEquals(store, store.undoIncrease(fake))
+    }
 }

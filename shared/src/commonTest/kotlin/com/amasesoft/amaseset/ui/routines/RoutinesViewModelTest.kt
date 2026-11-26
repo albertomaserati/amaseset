@@ -287,6 +287,8 @@ class RoutinesViewModelTest {
         val timed = assertIs<RoutinesEvent.StartRun>(events.single())
         assertEquals("Plank", timed.title)
         assertNull(timed.workoutId)
+        // Its cycles are its sets: "SET 1 / 3" on the run screen.
+        assertTrue(timed.cyclesAreSets)
         assertEquals(
             WorkoutConfig(prepareSeconds = 3, sets = 1, restBetweenSetsSeconds = 0, plan = CyclePlan.Uniform(45, 15, 3)),
             timed.config,
@@ -295,7 +297,7 @@ class RoutinesViewModelTest {
         // Linked timer: started as from the Home, with its own name and id.
         vm.start(3)
         val linked = assertIs<RoutinesEvent.StartRun>(events.last())
-        assertEquals(RoutinesEvent.StartRun(WorkoutConfig.Default, "Tabata", 1), linked)
+        assertEquals(RoutinesEvent.StartRun(WorkoutConfig.Default, "Tabata", 1, cyclesAreSets = false), linked)
 
         // Deleted link and repetition exercises: nothing to start.
         vm.start(4)
@@ -314,4 +316,57 @@ class RoutinesViewModelTest {
     }
 
     // endregion
+
+    @Test
+    fun aLinkedTimerIsReadAgainWhenStarted() = runTest(dispatcher) {
+        val workouts = workouts()
+        val vm = RoutinesViewModel(FakeGymRepository(kindsStore), workouts)
+        val events = mutableListOf<RoutinesEvent>()
+        backgroundScope.launch { vm.state.collect {} }
+        backgroundScope.launch { vm.events.collect { events += it } }
+
+        // Edited after the tab was loaded: the run uses the current version.
+        val longer = WorkoutConfig.Default.copy(sets = 3)
+        workouts.update(1, "Tabata x3", "", longer)
+        vm.start(3)
+        assertEquals(RoutinesEvent.StartRun(longer, "Tabata x3", 1), events.single())
+
+        // Unreadable at start: storage error, no run.
+        workouts.failGet = true
+        vm.start(3)
+        assertEquals(RoutinesEvent.StorageError, events.last())
+        assertEquals(2, events.size)
+
+        // Deleted between the list and the tap: nothing starts (the row is about to say "deleted").
+        workouts.failGet = false
+        workouts.getFindsNothing = true
+        vm.start(3)
+        assertEquals(2, events.size)
+    }
+
+    @Test
+    fun unreadableWorkoutsAreReadAgainOnRetry() = runTest(dispatcher) {
+        val workouts = workouts().apply { failReads = true }
+        val gym = FakeGymRepository(kindsStore.createRoutine("D").first.copy(selectedRoutineId = 1))
+        val vm = RoutinesViewModel(gym, workouts)
+        backgroundScope.launch { vm.state.collect {} }
+        fun link() = (vm.state.value.exercises[1] as ExerciseItem.Workout).link
+        assertEquals(WorkoutLink.Unknown, link())
+
+        // Readable again: nothing changes by itself...
+        workouts.failReads = false
+        assertEquals(WorkoutLink.Unknown, link())
+        // ...until a retry (the screen calls it when the tab is resumed).
+        vm.retryWorkouts()
+        assertIs<WorkoutLink.Found>(link())
+
+        // Switching routine retries too.
+        workouts.failReads = true
+        vm.reload()
+        assertEquals(WorkoutLink.Unknown, link())
+        workouts.failReads = false
+        vm.select(5)
+        vm.select(1)
+        assertIs<WorkoutLink.Found>(link())
+    }
 }

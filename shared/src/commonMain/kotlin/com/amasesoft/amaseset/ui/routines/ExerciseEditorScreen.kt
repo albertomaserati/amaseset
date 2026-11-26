@@ -27,6 +27,7 @@ import com.amasesoft.amaseset.domain.formatSeconds
 import com.amasesoft.amaseset.theme.AppTextStyles
 import com.amasesoft.amaseset.theme.TabularNumbers
 import org.jetbrains.compose.resources.pluralStringResource
+import com.amasesoft.amaseset.resources.action_retry
 import com.amasesoft.amaseset.resources.editor_prepare
 import com.amasesoft.amaseset.resources.exercise_duration
 import com.amasesoft.amaseset.resources.exercise_duration_hint
@@ -314,6 +315,7 @@ private fun ExerciseForm(state: ExerciseEditorUiState, viewModel: ExerciseEditor
                 ExerciseKind.Workout -> WorkoutPicker(
                     state = state,
                     onSelect = viewModel::selectWorkout,
+                    onRetry = viewModel::retryWorkouts,
                 )
             }
         }
@@ -480,7 +482,7 @@ private fun ProgressionHint(text: String) {
  * selected. A deleted link and a missing choice are reported at the top of the card.
  */
 @Composable
-private fun WorkoutPicker(state: ExerciseEditorUiState, onSelect: (Long) -> Unit) {
+private fun WorkoutPicker(state: ExerciseEditorUiState, onSelect: (Long) -> Unit, onRetry: () -> Unit) {
     SectionCard(title = stringResource(Res.string.exercise_workout_section)) {
         val warning = when {
             state.isLinkedWorkoutDeleted -> Res.string.exercise_workout_deleted
@@ -514,7 +516,12 @@ private fun WorkoutPicker(state: ExerciseEditorUiState, onSelect: (Long) -> Unit
                 CircularProgressIndicator()
             }
 
-            WorkoutChoices.Error -> PickerMessage(stringResource(Res.string.exercise_workout_load_error))
+            WorkoutChoices.Error -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { PickerMessage(stringResource(Res.string.exercise_workout_load_error)) }
+                TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(Res.string.action_retry))
+                }
+            }
 
             is WorkoutChoices.Loaded -> if (choices.workouts.isEmpty()) {
                 PickerMessage(stringResource(Res.string.exercise_workout_empty))
