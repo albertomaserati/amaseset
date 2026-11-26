@@ -131,7 +131,7 @@ fun AppNavHost(
         },
     ) {
         composable<HomeRoute> { entry ->
-            val viewModel = viewModel { HomeViewModel(container.workoutRepository, container.settingsRepository) }
+            val viewModel = viewModel { HomeViewModel(container.workoutRepository, container.settingsRepository, container.gymRepository) }
             HomeScreen(
                 viewModel = viewModel,
                 onQuickWorkout = { entry.ifResumed { navController.navigate(EditorRoute(EditorMode.Quick)) } },

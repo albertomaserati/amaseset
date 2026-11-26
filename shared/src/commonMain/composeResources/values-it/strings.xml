@@ -37,6 +37,10 @@
     </plurals>
     <string name="home_delete_title">Eliminare l’allenamento?</string>
     <string name="home_delete_message">“%1$s” verrà eliminato definitivamente.</string>
+    <plurals name="home_delete_used_in_routines">
+        <item quantity="one">Usato in %1$d scheda: l’esercizio resterà come “Timer eliminato”.</item>
+        <item quantity="other">Usato in %1$d schede: gli esercizi resteranno come “Timer eliminato”.</item>
+    </plurals>
     <string name="limit_reached">Puoi salvare al massimo %1$d allenamenti. Eliminane uno per salvarne uno nuovo.</string>
 
     <!-- Ordinamento -->

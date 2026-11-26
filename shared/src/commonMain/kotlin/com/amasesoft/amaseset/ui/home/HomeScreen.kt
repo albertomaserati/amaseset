@@ -40,7 +40,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -89,6 +88,7 @@ import com.amasesoft.amaseset.resources.home_custom_cycles
 import com.amasesoft.amaseset.resources.home_cycles
 import com.amasesoft.amaseset.resources.home_delete_message
 import com.amasesoft.amaseset.resources.home_delete_title
+import com.amasesoft.amaseset.resources.home_delete_used_in_routines
 import com.amasesoft.amaseset.resources.home_empty_message
 import com.amasesoft.amaseset.resources.home_empty_title
 import com.amasesoft.amaseset.resources.home_load_error
@@ -138,7 +138,6 @@ fun HomeScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val currentOnStart by rememberUpdatedState(onStartWorkout)
-    var pendingDelete by rememberSaveable { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -267,7 +266,7 @@ fun HomeScreen(
                         isLast = index == state.workouts.lastIndex,
                         onStart = { viewModel.start(item.id) },
                         onEdit = { onEditWorkout(item.id) },
-                        onDelete = { pendingDelete = item.id },
+                        onDelete = { viewModel.requestDelete(item.id) },
                         onMove = { offset -> viewModel.move(item.id, offset) },
                         onMoveToEdge = { toTop -> viewModel.moveToEdge(item.id, toTop) },
                     )
@@ -276,20 +275,30 @@ fun HomeScreen(
         }
     }
 
-    val deleting = pendingDelete?.let { id -> state.workouts.firstOrNull { it.id == id } }
-    if (deleting != null) {
+    state.deleteConfirm?.let { deleting ->
         AlertDialog(
-            onDismissRequest = { pendingDelete = null },
+            onDismissRequest = viewModel::dismissDelete,
             title = { Text(stringResource(Res.string.home_delete_title)) },
-            text = { Text(stringResource(Res.string.home_delete_message, deleting.name)) },
+            text = {
+                val message = stringResource(Res.string.home_delete_message, deleting.name)
+                // Linked from routines: say so (the exercises stay there, as "Timer deleted").
+                Text(
+                    if (deleting.usedInRoutines > 0) {
+                        message + "\n\n" + pluralStringResource(
+                            Res.plurals.home_delete_used_in_routines,
+                            deleting.usedInRoutines,
+                            deleting.usedInRoutines,
+                        )
+                    } else {
+                        message
+                    },
+                )
+            },
             confirmButton = {
-                TextButton(onClick = {
-                    viewModel.delete(deleting.id)
-                    pendingDelete = null
-                }) { Text(stringResource(Res.string.action_delete)) }
+                TextButton(onClick = viewModel::confirmDelete) { Text(stringResource(Res.string.action_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text(stringResource(Res.string.action_cancel)) }
+                TextButton(onClick = viewModel::dismissDelete) { Text(stringResource(Res.string.action_cancel)) }
             },
         )
     }

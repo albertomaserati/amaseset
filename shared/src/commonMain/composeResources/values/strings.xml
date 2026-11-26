@@ -37,6 +37,10 @@
     </plurals>
     <string name="home_delete_title">Delete workout?</string>
     <string name="home_delete_message">“%1$s” will be permanently deleted.</string>
+    <plurals name="home_delete_used_in_routines">
+        <item quantity="one">Used in %1$d routine: the exercise stays there as “Timer deleted”.</item>
+        <item quantity="other">Used in %1$d routines: the exercises stay there as “Timer deleted”.</item>
+    </plurals>
     <string name="limit_reached">You can save up to %1$d workouts. Delete one to save a new one.</string>
 
     <!-- Sorting -->

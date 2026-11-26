@@ -3,7 +3,9 @@ package com.amasesoft.amaseset.ui.home
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.amasesoft.amaseset.data.GymRepository
 import com.amasesoft.amaseset.data.SettingsRepository
+import com.amasesoft.amaseset.data.routinesUsingWorkout
 import com.amasesoft.amaseset.data.WorkoutRepository
 import com.amasesoft.amaseset.domain.MAX_SAVED_WORKOUTS
 import com.amasesoft.amaseset.domain.SavedWorkout
@@ -20,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
@@ -42,6 +45,13 @@ data class WorkoutItem(
     val cycles: Int get() = config.plan.count
 }
 
+/**
+ * Confirmation before deleting a saved workout. [usedInRoutines] = routines with an exercise
+ * linked to it (0 also when `gym.json` could not be read: the standard message is shown).
+ */
+@Immutable
+data class DeleteConfirm(val id: Long, val name: String, val usedInRoutines: Int)
+
 /** Result of reading the saved workouts. */
 sealed interface WorkoutsLoad {
     data object Loading : WorkoutsLoad
@@ -62,6 +72,8 @@ data class HomeUiState(
      * `null` until the settings have been read, so the row never starts a stale default.
      */
     val quickConfig: WorkoutConfig? = null,
+    /** Delete confirmation being shown, if any. */
+    val deleteConfirm: DeleteConfirm? = null,
 ) {
     val quickTotalSeconds: Int? get() = quickConfig?.let(WorkoutPlanner::totalSeconds)
 
@@ -78,9 +90,13 @@ data class HomeUiState(
 class HomeViewModel(
     private val workoutRepository: WorkoutRepository,
     private val settingsRepository: SettingsRepository,
+    /** Read only, to say in how many routines a workout is linked before deleting it. */
+    private val gymRepository: GymRepository,
 ) : ViewModel() {
 
     private val isReordering = MutableStateFlow(false)
+
+    private val deleteConfirm = MutableStateFlow<DeleteConfirm?>(null)
 
     private val _events = Channel<HomeEvent>(Channel.BUFFERED)
     val events: Flow<HomeEvent> = _events.receiveAsFlow()
@@ -100,7 +116,8 @@ class HomeViewModel(
         workoutsLoad,
         settingsRepository.settings,
         isReordering,
-    ) { load, settings, reordering ->
+        deleteConfirm,
+    ) { load, settings, reordering, confirm ->
         val sort = settings.workoutSort
         // Sanitized like the editor does when it loads it: always runnable.
         val quick = settings.lastQuickConfig.sanitized()
@@ -113,6 +130,8 @@ class HomeViewModel(
                 sort = sort,
                 isReordering = reordering && sort == WorkoutSort.Custom,
                 quickConfig = quick,
+                // Only while the workout is still there (e.g. not deleted from another screen).
+                deleteConfirm = confirm?.takeIf { c -> load.workouts.any { it.id == c.id } },
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
@@ -143,6 +162,32 @@ class HomeViewModel(
     }
 
     fun delete(id: Long) = write { workoutRepository.delete(id) }
+
+    /**
+     * Asks before deleting [id], saying in how many routines it is linked. A `gym.json` that
+     * cannot be read must not block the deletion: the standard message is shown instead.
+     */
+    fun requestDelete(id: Long) {
+        val workout = state.value.workouts.firstOrNull { it.id == id } ?: return
+        viewModelScope.launch {
+            val usedIn = try {
+                gymRepository.store.first().routinesUsingWorkout(id)
+            } catch (_: IOException) {
+                0
+            }
+            deleteConfirm.value = DeleteConfirm(id = id, name = workout.name, usedInRoutines = usedIn)
+        }
+    }
+
+    fun dismissDelete() {
+        deleteConfirm.value = null
+    }
+
+    fun confirmDelete() {
+        val confirm = deleteConfirm.value ?: return
+        deleteConfirm.value = null
+        delete(confirm.id)
+    }
 
     private var startJob: Job? = null
 
