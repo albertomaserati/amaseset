@@ -87,7 +87,7 @@ object AppTextStyles {
             fontFeatureSettings = TABULAR,
         )
 
-    /** Condensed uppercase title: the app name on the Home, the routine in the dropdown. */
+    /** Condensed uppercase title of the top-level sections (HIIT, Routines): see `SectionTitle`. */
     val condensedTitle: TextStyle
         @Composable @ReadOnlyComposable get() = TextStyle(
             fontFamily = CondensedFontFamily,

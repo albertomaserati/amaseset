@@ -46,12 +46,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.amasesoft.amaseset.components.SectionTitle
 import com.amasesoft.amaseset.components.ListLoadingItem
 import com.amasesoft.amaseset.components.LoadErrorState
 import com.amasesoft.amaseset.components.MoveButtons
@@ -82,7 +82,7 @@ import com.amasesoft.amaseset.resources.action_move_bottom
 import com.amasesoft.amaseset.resources.action_move_top
 import com.amasesoft.amaseset.resources.action_reorder
 import com.amasesoft.amaseset.resources.action_sort
-import com.amasesoft.amaseset.resources.app_name
+import com.amasesoft.amaseset.resources.tab_timer
 import com.amasesoft.amaseset.resources.editor_title_new
 import com.amasesoft.amaseset.resources.home_custom_cycles
 import com.amasesoft.amaseset.resources.home_cycles
@@ -151,18 +151,7 @@ fun HomeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = {
-                    // The brand name in condensed capitals; read as a normal word.
-                    val appName = stringResource(Res.string.app_name)
-                    Text(
-                        text = appName.uppercase(),
-                        style = AppTextStyles.condensedTitle,
-                        modifier = Modifier.semantics {
-                            contentDescription = appName
-                            heading()
-                        },
-                    )
-                },
+                title = { SectionTitle(stringResource(Res.string.tab_timer)) },
                 actions = {
                     if (state.isReordering) {
                         IconButton(onClick = { viewModel.setReordering(false) }) {

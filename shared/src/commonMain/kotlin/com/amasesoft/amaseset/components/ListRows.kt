@@ -30,6 +30,22 @@ import org.jetbrains.compose.resources.stringResource
 // Building blocks of the list screens (Home, Routines, Manage routines): full-width rows
 // separated by dividers instead of cards.
 
+/**
+ * Title of a top-level section (HIIT, Routines) in the top bar: condensed capitals, read by
+ * screen readers as the normal word and as a heading. Both tabs use it, so they look alike.
+ */
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text.uppercase(),
+        style = AppTextStyles.condensedTitle,
+        modifier = modifier.semantics {
+            contentDescription = text
+            heading()
+        },
+    )
+}
+
 /** Divider between list rows, inset like the row content. */
 @Composable
 fun RowDivider(modifier: Modifier = Modifier) {

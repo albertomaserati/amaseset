@@ -1,5 +1,6 @@
 package com.amasesoft.amaseset.ui.routines
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -65,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.amasesoft.amaseset.components.SectionTitle
 import com.amasesoft.amaseset.components.ListLoadingItem
 import com.amasesoft.amaseset.components.LoadErrorState
 import com.amasesoft.amaseset.components.RowDivider
@@ -73,7 +75,6 @@ import com.amasesoft.amaseset.domain.MAX_EXERCISES_PER_ROUTINE
 import com.amasesoft.amaseset.domain.MAX_ROUTINES
 import com.amasesoft.amaseset.domain.Progression
 import com.amasesoft.amaseset.domain.WorkoutConfig
-import com.amasesoft.amaseset.theme.AppTextStyles
 import com.amasesoft.amaseset.theme.AppTheme
 import com.amasesoft.amaseset.theme.CondensedFontFamily
 import kotlinx.coroutines.launch
@@ -171,7 +172,7 @@ fun RoutinesScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(Res.string.routines_title)) },
+                title = { SectionTitle(stringResource(Res.string.routines_title)) },
                 actions = {
                     if (state.isReordering) {
                         // Explicit, labelled way out of the reorder mode.
@@ -336,27 +337,29 @@ private fun RoutineSelector(
             onExpandedChange = { expanded = it },
             modifier = modifier.fillMaxWidth(),
         ) {
-            // The routine name as a condensed uppercase title that opens the menu.
+            // An outlined field with the routine name, styled like the segmented buttons used
+            // up to SEGMENTED_MAX routines: the section title above stays the only heading.
             Row(
                 modifier = Modifier
                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .clip(MaterialTheme.shapes.small)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
                     .semantics(mergeDescendants = true) {
                         role = Role.DropdownList
                         contentDescription = "$selectorLabel, ${selected?.name.orEmpty()}"
                     }
-                    .padding(vertical = 4.dp),
+                    .padding(start = 16.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = selected?.name.orEmpty().uppercase(),
-                    style = AppTextStyles.condensedTitle,
+                    text = selected?.name.orEmpty(),
+                    style = labelStyle,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics { },
+                    modifier = Modifier.weight(1f).clearAndSetSemantics { },
                 )
                 Spacer(Modifier.width(4.dp))
                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
