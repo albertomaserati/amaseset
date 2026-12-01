@@ -105,8 +105,6 @@ import com.amasesoft.amaseset.resources.editor_name_taken
 import com.amasesoft.amaseset.resources.editor_prepare
 import com.amasesoft.amaseset.resources.editor_rest
 import com.amasesoft.amaseset.resources.editor_rest_between_sets
-import com.amasesoft.amaseset.resources.editor_rest_between_sets_hint
-import com.amasesoft.amaseset.resources.editor_rest_hint
 import com.amasesoft.amaseset.resources.editor_save_dialog_title
 import com.amasesoft.amaseset.resources.editor_saved
 import com.amasesoft.amaseset.resources.editor_sets
@@ -382,7 +380,6 @@ private fun GeneralSection(state: EditorUiState, viewModel: EditorViewModel) {
             presets = SetRestPresets,
             enabled = state.sets > 1,
             // With a single set the field is disabled: that says enough.
-            supportingText = if (state.sets > 1) stringResource(Res.string.editor_rest_between_sets_hint) else null,
         )
     }
 }
@@ -403,7 +400,6 @@ private fun SimpleCyclesSection(state: EditorUiState, viewModel: EditorViewModel
             onValueChange = viewModel::setUniformRest,
             range = Limits.restSeconds,
             presets = RestPresets,
-            supportingText = stringResource(Res.string.editor_rest_hint),
         )
         CountSelector(
             title = stringResource(Res.string.editor_cycles),

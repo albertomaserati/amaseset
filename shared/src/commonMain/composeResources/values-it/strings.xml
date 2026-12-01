@@ -67,10 +67,8 @@
     <string name="editor_prepare">Preparazione</string>
     <string name="editor_sets">Set</string>
     <string name="editor_rest_between_sets">Riposo tra i set</string>
-    <string name="editor_rest_between_sets_hint">Non dopo l’ultimo set</string>
     <string name="editor_work">Lavoro</string>
     <string name="editor_rest">Riposo</string>
-    <string name="editor_rest_hint">Non dopo l’ultimo ciclo di ogni set</string>
     <string name="editor_cycles">Cicli</string>
     <string name="editor_cycle_name">Nome del ciclo</string>
     <string name="editor_cycle_default_name">Ciclo %1$d</string>
@@ -236,7 +234,6 @@
     <string name="exercise_use_weight">Usa peso</string>
     <string name="exercise_use_weight_hint">Spento a corpo libero</string>
     <string name="exercise_weight">Peso</string>
-    <string name="exercise_weight_hint">Uguale per tutte le serie</string>
     <string name="exercise_progression_section">La prossima volta</string>
     <string name="exercise_progression_increase_hint">Nella scheda, “Applica” aggiunge l’incremento e torna su Ripeti</string>
     <string name="exercise_progression_no_weight_hint">Senza peso, Aumenta è solo un promemoria</string>
@@ -253,7 +250,6 @@
     <string name="exercise_duration">Durata</string>
     <string name="exercise_duration_hint">Di ogni serie</string>
     <string name="exercise_rest">Riposo tra le serie</string>
-    <string name="exercise_rest_hint">Non dopo l’ultima serie</string>
     <string name="exercise_timed_increase_hint">Un promemoria: la prossima volta aumenta il tempo a mano</string>
     <string name="exercise_timed_repeat_hint">Mantieni lo stesso tempo la prossima volta</string>
     <string name="exercise_workout_section">Allenamento salvato</string>

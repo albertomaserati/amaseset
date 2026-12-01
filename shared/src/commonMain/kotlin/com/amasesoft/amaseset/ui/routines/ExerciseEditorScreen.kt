@@ -36,7 +36,6 @@ import com.amasesoft.amaseset.resources.exercise_kind_reps
 import com.amasesoft.amaseset.resources.exercise_kind_timed
 import com.amasesoft.amaseset.resources.exercise_kind_workout
 import com.amasesoft.amaseset.resources.exercise_rest
-import com.amasesoft.amaseset.resources.exercise_rest_hint
 import com.amasesoft.amaseset.resources.exercise_time_section
 import com.amasesoft.amaseset.resources.exercise_timed_increase_hint
 import com.amasesoft.amaseset.resources.exercise_timed_repeat_hint
@@ -151,7 +150,6 @@ import com.amasesoft.amaseset.resources.exercise_use_weight
 import com.amasesoft.amaseset.resources.exercise_use_weight_hint
 import com.amasesoft.amaseset.resources.exercise_volume_section
 import com.amasesoft.amaseset.resources.exercise_weight
-import com.amasesoft.amaseset.resources.exercise_weight_hint
 import com.amasesoft.amaseset.resources.exercise_weight_section
 import com.amasesoft.amaseset.resources.ic_arrow_back
 import com.amasesoft.amaseset.resources.ic_delete
@@ -386,7 +384,6 @@ private fun RepsFields(draft: ExerciseDraft, viewModel: ExerciseEditorViewModel)
                 title = stringResource(Res.string.exercise_weight),
                 valueHalfKg = draft.weightHalfKg,
                 onValueChange = viewModel::setWeight,
-                supportingText = stringResource(Res.string.exercise_weight_hint),
             )
         }
     }
@@ -440,8 +437,6 @@ private fun TimedFields(draft: ExerciseDraft, viewModel: ExerciseEditorViewModel
             range = ExerciseLimits.restSeconds,
             presets = TimedRestPresets,
             enabled = severalSets,
-            // With a single set the field is disabled: that says enough.
-            supportingText = if (severalSets) stringResource(Res.string.exercise_rest_hint) else null,
         )
         TimeSelector(
             title = stringResource(Res.string.editor_prepare),

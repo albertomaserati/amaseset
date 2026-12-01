@@ -67,10 +67,8 @@
     <string name="editor_prepare">Prepare</string>
     <string name="editor_sets">Sets</string>
     <string name="editor_rest_between_sets">Rest between sets</string>
-    <string name="editor_rest_between_sets_hint">Not after the last set</string>
     <string name="editor_work">Work</string>
     <string name="editor_rest">Rest</string>
-    <string name="editor_rest_hint">Not after the last cycle of each set</string>
     <string name="editor_cycles">Cycles</string>
     <string name="editor_cycle_name">Cycle name</string>
     <string name="editor_cycle_default_name">Cycle %1$d</string>
@@ -236,7 +234,6 @@
     <string name="exercise_use_weight">Use weight</string>
     <string name="exercise_use_weight_hint">Off for bodyweight</string>
     <string name="exercise_weight">Weight</string>
-    <string name="exercise_weight_hint">Same for every set</string>
     <string name="exercise_progression_section">Next time</string>
     <string name="exercise_progression_increase_hint">On the routine, “Apply” adds the increment and switches back to Repeat</string>
     <string name="exercise_progression_no_weight_hint">Without a weight, Increase is just a reminder</string>
@@ -253,7 +250,6 @@
     <string name="exercise_duration">Duration</string>
     <string name="exercise_duration_hint">Of each set</string>
     <string name="exercise_rest">Rest between sets</string>
-    <string name="exercise_rest_hint">Not after the last set</string>
     <string name="exercise_timed_increase_hint">A reminder: increase the time yourself next time</string>
     <string name="exercise_timed_repeat_hint">Keep the same time next time</string>
     <string name="exercise_workout_section">Saved workout</string>
