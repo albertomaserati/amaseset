@@ -38,8 +38,8 @@
     <string name="home_delete_title">Eliminare l’allenamento?</string>
     <string name="home_delete_message">“%1$s” verrà eliminato definitivamente.</string>
     <plurals name="home_delete_used_in_routines">
-        <item quantity="one">Usato in %1$d scheda: l’esercizio resterà come “Timer eliminato”.</item>
-        <item quantity="other">Usato in %1$d schede: gli esercizi resteranno come “Timer eliminato”.</item>
+        <item quantity="one">Usato in %1$d scheda: l’esercizio resterà come “Allenamento eliminato”.</item>
+        <item quantity="other">Usato in %1$d schede: gli esercizi resteranno come “Allenamento eliminato”.</item>
     </plurals>
     <string name="limit_reached">Puoi salvare al massimo %1$d allenamenti. Eliminane uno per salvarne uno nuovo.</string>
 
@@ -164,7 +164,7 @@
     <string name="home_load_error">Impossibile leggere gli allenamenti</string>
     <string name="action_retry">Riprova</string>
     <!-- Schede principali -->
-    <string name="tab_timer">Timer</string>
+    <string name="tab_timer">HIIT</string>
     <string name="tab_routines">Schede</string>
 
     <!-- Schede (palestra) -->
@@ -197,7 +197,7 @@
     <string name="progression_increase_letter">A</string>
     <string name="progression_repeat_letter">R</string>
     <string name="exercise_next_short">Prossima %1$s</string>
-    <string name="routine_workout_deleted">Timer eliminato</string>
+    <string name="routine_workout_deleted">Allenamento eliminato</string>
     <string name="a11y_timed_each">%1$s ciascuna</string>
     <string name="a11y_progression_increase_time_state">Aumenta il tempo</string>
     <string name="a11y_progression_repeat_time_state">Ripeti il tempo</string>
@@ -247,7 +247,7 @@
     <string name="exercise_delete_message">“%1$s” verrà eliminato definitivamente.</string>
     <string name="exercise_kind_reps">Ripetizioni</string>
     <string name="exercise_kind_timed">A tempo</string>
-    <string name="exercise_kind_workout">Timer</string>
+    <string name="exercise_kind_workout">HIIT</string>
     <string name="exercise_kind_label">Tipo di esercizio</string>
     <string name="exercise_time_section">Serie e tempo</string>
     <string name="exercise_duration">Durata</string>
@@ -258,7 +258,7 @@
     <string name="exercise_timed_repeat_hint">Mantieni lo stesso tempo la prossima volta</string>
     <string name="exercise_workout_section">Allenamento salvato</string>
     <string name="exercise_workout_hint">Un collegamento, non una copia: le modifiche all’allenamento valgono anche qui</string>
-    <string name="exercise_workout_empty">Nessun allenamento salvato. Creane uno nella sezione Timer, poi collegalo qui.</string>
+    <string name="exercise_workout_empty">Nessun allenamento salvato. Creane uno nella sezione HIIT, poi collegalo qui.</string>
     <string name="exercise_workout_deleted">L’allenamento collegato è stato eliminato. Scegline un altro.</string>
     <string name="exercise_workout_required">Scegli un allenamento</string>
     <string name="exercise_workout_load_error">Impossibile leggere gli allenamenti salvati</string>

@@ -254,7 +254,7 @@ class RoutinesViewModelTest {
         assertEquals(240, found.totalSeconds)
         assertEquals(WorkoutLink.Deleted, assertIs<ExerciseItem.Workout>(old).link)
 
-        // A link, not a copy: edits to the workout show up; deleting it leaves "Timer deleted".
+        // A link, not a copy: edits to the workout show up; deleting it leaves "Workout deleted".
         workouts.update(1, "Tabata lungo", "", WorkoutConfig.Default.copy(sets = 2, restBetweenSetsSeconds = 60))
         val edited = assertIs<WorkoutLink.Found>((vm.state.value.exercises[1] as ExerciseItem.Workout).link)
         assertEquals("Tabata lungo", edited.workoutName)

@@ -130,7 +130,7 @@ data class ExerciseEditorUiState(
     val selectedWorkout: WorkoutChoice?
         get() = (workouts as? WorkoutChoices.Loaded)?.workouts?.firstOrNull { it.id == draft.workoutId }
 
-    /** A "Timer" exercise whose workout was deleted from the Timer section: choose another one. */
+    /** A "Timer" exercise whose workout was deleted from the HIIT section: choose another one. */
     val isLinkedWorkoutDeleted: Boolean
         get() = draft.kind == ExerciseKind.Workout && draft.workoutId != null &&
             workouts is WorkoutChoices.Loaded && selectedWorkout == null

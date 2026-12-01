@@ -488,7 +488,7 @@ private fun WorkoutColumns(item: ExerciseItem.Workout, onStart: () -> Unit) {
 /**
  * Under the name of a linked timer: a discreet timer icon and the compact summary, preceded by
  * the workout's name when the exercise is called differently ("Tabata · 1 × 8 · 20/10"), or
- * "Timer deleted".
+ * "Workout deleted".
  */
 @Composable
 private fun WorkoutLinkLine(link: WorkoutLink, exerciseName: String) {

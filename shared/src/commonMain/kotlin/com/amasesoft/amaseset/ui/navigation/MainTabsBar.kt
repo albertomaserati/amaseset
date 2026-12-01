@@ -26,7 +26,7 @@ enum class MainTab(val label: StringResource, val icon: DrawableResource) {
 }
 
 /**
- * "Timer | Routines" bar. It is part of each top-level screen's Scaffold (not of a scaffold
+ * "HIIT | Routines" bar. It is part of each top-level screen's Scaffold (not of a scaffold
  * around the NavHost), so it leaves together with its screen when a detail screen is opened,
  * and those screens keep the whole height.
  */

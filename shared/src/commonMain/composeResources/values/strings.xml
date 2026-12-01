@@ -38,8 +38,8 @@
     <string name="home_delete_title">Delete workout?</string>
     <string name="home_delete_message">“%1$s” will be permanently deleted.</string>
     <plurals name="home_delete_used_in_routines">
-        <item quantity="one">Used in %1$d routine: the exercise stays there as “Timer deleted”.</item>
-        <item quantity="other">Used in %1$d routines: the exercises stay there as “Timer deleted”.</item>
+        <item quantity="one">Used in %1$d routine: the exercise stays there as “Workout deleted”.</item>
+        <item quantity="other">Used in %1$d routines: the exercises stay there as “Workout deleted”.</item>
     </plurals>
     <string name="limit_reached">You can save up to %1$d workouts. Delete one to save a new one.</string>
 
@@ -164,7 +164,7 @@
     <string name="home_load_error">Couldn’t read your workouts</string>
     <string name="action_retry">Retry</string>
     <!-- Main tabs -->
-    <string name="tab_timer">Timer</string>
+    <string name="tab_timer">HIIT</string>
     <string name="tab_routines">Routines</string>
 
     <!-- Routines (gym) -->
@@ -197,7 +197,7 @@
     <string name="progression_increase_letter">I</string>
     <string name="progression_repeat_letter">R</string>
     <string name="exercise_next_short">Next %1$s</string>
-    <string name="routine_workout_deleted">Timer deleted</string>
+    <string name="routine_workout_deleted">Workout deleted</string>
     <string name="a11y_timed_each">%1$s each</string>
     <string name="a11y_progression_increase_time_state">Increase the time</string>
     <string name="a11y_progression_repeat_time_state">Repeat the time</string>
@@ -247,7 +247,7 @@
     <string name="exercise_delete_message">“%1$s” will be permanently deleted.</string>
     <string name="exercise_kind_reps">Reps</string>
     <string name="exercise_kind_timed">Timed</string>
-    <string name="exercise_kind_workout">Timer</string>
+    <string name="exercise_kind_workout">HIIT</string>
     <string name="exercise_kind_label">Exercise type</string>
     <string name="exercise_time_section">Sets and time</string>
     <string name="exercise_duration">Duration</string>
@@ -258,7 +258,7 @@
     <string name="exercise_timed_repeat_hint">Keep the same time next time</string>
     <string name="exercise_workout_section">Saved workout</string>
     <string name="exercise_workout_hint">A link, not a copy: changes to the workout show up here too</string>
-    <string name="exercise_workout_empty">No saved workouts yet. Create one in the Timer section, then link it here.</string>
+    <string name="exercise_workout_empty">No saved workouts yet. Create one in the HIIT section, then link it here.</string>
     <string name="exercise_workout_deleted">The linked workout was deleted. Choose another one.</string>
     <string name="exercise_workout_required">Choose a workout</string>
     <string name="exercise_workout_load_error">Couldn’t read your saved workouts</string>

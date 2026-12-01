@@ -93,7 +93,7 @@ sealed interface WorkoutLink {
     data class Found(val workoutId: Long, val workoutName: String, val config: WorkoutConfig, val totalSeconds: Int) :
         WorkoutLink
 
-    /** The workout was deleted from the Timer section: "Timer deleted", nothing to start. */
+    /** The workout was deleted from the HIIT section: "Workout deleted", nothing to start. */
     data object Deleted : WorkoutLink
 
     /** `workouts.json` could not be read: the workout is unknown (not deleted). */

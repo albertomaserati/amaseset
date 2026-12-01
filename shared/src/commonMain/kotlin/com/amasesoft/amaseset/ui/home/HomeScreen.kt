@@ -281,7 +281,7 @@ fun HomeScreen(
             title = { Text(stringResource(Res.string.home_delete_title)) },
             text = {
                 val message = stringResource(Res.string.home_delete_message, deleting.name)
-                // Linked from routines: say so (the exercises stay there, as "Timer deleted").
+                // Linked from routines: say so (the exercises stay there, as "Workout deleted").
                 Text(
                     if (deleting.usedInRoutines > 0) {
                         message + "\n\n" + pluralStringResource(
