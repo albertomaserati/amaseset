@@ -184,22 +184,31 @@
         <item quantity="one">%1$d exercise</item>
         <item quantity="other">%1$d exercises</item>
     </plurals>
-    <string name="exercise_sets_reps">%1$d×%2$d</string>
     <string name="progression_repeat">Repeat</string>
     <string name="progression_increase">Increase</string>
     <string name="a11y_progression">Next time, %1$s</string>
     <string name="a11y_progression_increase_state">Increase by %1$s</string>
     <string name="a11y_progression_repeat_state">Repeat the weight</string>
-    <string name="routines_col_exercise">Exercise</string>
-    <string name="routines_col_sets">Sets</string>
     <string name="progression_increase_letter">I</string>
     <string name="progression_repeat_letter">R</string>
     <string name="exercise_next_short">Next %1$s</string>
     <string name="routine_workout_deleted">Workout deleted</string>
-    <string name="a11y_timed_each">%1$s each</string>
     <string name="a11y_progression_increase_time_state">Increase the time</string>
     <string name="a11y_progression_repeat_time_state">Repeat the time</string>
     <string name="a11y_no_weight">no weight</string>
+    <string name="a11y_sets_of">%1$s of %2$s</string>
+    <plurals name="a11y_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="a11y_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="a11y_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
     <plurals name="a11y_sets">
         <item quantity="one">%1$d set</item>
         <item quantity="other">%1$d sets</item>

@@ -18,6 +18,17 @@ fun Exercise.timedWorkoutConfig(): WorkoutConfig? {
     )
 }
 
-/** Sets column of a timed exercise: `"20:00"` for a single set, `"3 × 0:45"` otherwise. */
+/** Row value of a timed exercise: `"20:00"` for a single set, `"3 × 0:45"` otherwise (shown after a stopwatch icon). */
 fun timedSummary(sets: Int, durationSeconds: Int): String =
     if (sets <= 1) formatSeconds(durationSeconds) else "$sets × ${formatSeconds(durationSeconds)}"
+
+/** Row value of a repetition exercise: `"4 × 8"` (sets × reps). */
+fun repsSummary(sets: Int, reps: Int): String = "$sets × $reps"
+
+/** A duration split for screen readers ("1 hour 30 minutes"); zero parts are left out by the caller. */
+data class DurationParts(val hours: Int, val minutes: Int, val seconds: Int)
+
+fun durationParts(totalSeconds: Int): DurationParts {
+    val safe = totalSeconds.coerceAtLeast(0)
+    return DurationParts(hours = safe / 3600, minutes = safe % 3600 / 60, seconds = safe % 60)
+}

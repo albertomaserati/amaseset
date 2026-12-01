@@ -262,9 +262,9 @@ fun RoutinesScreen(
                             NoExercisesState(routineName = selected.name, modifier = Modifier.animateItem())
                         }
                     }
-                    // The column labels do not apply to the reorder arrows.
-                    if (state.exercises.isNotEmpty() && !state.isReordering) {
-                        item(key = "columns") { ColumnsHeader(Modifier.animateItem()) }
+                    // No column header: each row's values say what they are.
+                    if (state.exercises.isNotEmpty()) {
+                        item(key = "gap") { Spacer(Modifier.height(8.dp)) }
                     }
                     itemsIndexed(state.exercises, key = { _, item -> item.id }) { index, item ->
                         Column(Modifier.animateItem()) {
@@ -464,7 +464,6 @@ private fun ExerciseRowPreview() {
                 ),
                 ExerciseItem.Workout(5, "HIIT", "", WorkoutLink.Deleted),
             )
-            ColumnsHeader()
             items.forEachIndexed { index, item ->
                 if (index > 0) RowDivider()
                 ExerciseRow(

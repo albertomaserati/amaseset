@@ -8,14 +8,19 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.role
 import com.amasesoft.amaseset.domain.compactSummary
+import com.amasesoft.amaseset.domain.durationParts
 import com.amasesoft.amaseset.domain.formatSeconds
+import com.amasesoft.amaseset.domain.repsSummary
 import com.amasesoft.amaseset.theme.TabularNumbers
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import com.amasesoft.amaseset.resources.a11y_progression_increase_time_state
 import com.amasesoft.amaseset.resources.a11y_progression_repeat_time_state
+import com.amasesoft.amaseset.resources.a11y_hours
+import com.amasesoft.amaseset.resources.a11y_minutes
+import com.amasesoft.amaseset.resources.a11y_seconds
+import com.amasesoft.amaseset.resources.a11y_sets_of
 import com.amasesoft.amaseset.resources.a11y_start
-import com.amasesoft.amaseset.resources.a11y_timed_each
 import com.amasesoft.amaseset.resources.action_start
 import com.amasesoft.amaseset.resources.exercise_kind_workout
 import com.amasesoft.amaseset.resources.home_custom_cycles
@@ -34,11 +39,15 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -103,17 +112,13 @@ import com.amasesoft.amaseset.resources.action_save
 import com.amasesoft.amaseset.resources.char_counter
 import com.amasesoft.amaseset.resources.editor_name_required
 import com.amasesoft.amaseset.resources.exercise_next_short
-import com.amasesoft.amaseset.resources.exercise_sets_reps
 import com.amasesoft.amaseset.resources.name_too_long
 import com.amasesoft.amaseset.resources.progression_increase_letter
 import com.amasesoft.amaseset.resources.progression_repeat_letter
 import com.amasesoft.amaseset.resources.routine_name
 import com.amasesoft.amaseset.resources.routine_name_taken
 import com.amasesoft.amaseset.resources.routine_rename_title
-import com.amasesoft.amaseset.resources.routines_col_exercise
-import com.amasesoft.amaseset.resources.routines_col_sets
 import com.amasesoft.amaseset.resources.routines_new
-import com.amasesoft.amaseset.resources.unit_kg
 
 /**
  * Single-line name field with an inline error (same style as the workout editor) and a
@@ -203,8 +208,8 @@ internal fun RoutineNameDialogView(
     )
 }
 
-// Exercise rows of the Routines tab: name (+ description, + "Next 16 · Apply") | sets×reps | kg | A/R,
-// with the timed and linked-timer variants described on ExerciseRow.
+// Exercise rows of the Routines tab: name (+ description, + "Next 16 · Apply") | "4 × 8" | "14.5 kg" | A/R,
+// with the timed and linked-workout variants described on ExerciseRow.
 
 /**
  * Vertical offset that centers a 48 dp touch target on the first text line of a row (24 sp
@@ -213,55 +218,23 @@ internal fun RoutineNameDialogView(
 @Composable
 private fun firstLineTargetOffset(): Dp = with(LocalDensity.current) { 24.sp.toDp() } / 2 - 24.dp
 
-// Fixed widths of the number columns, so values line up from row to row.
-private val SetsColumnWidth = 60.dp
-private val WeightColumnWidth = 56.dp
+// Fixed widths of the value columns, so values line up from row to row without a header: each
+// value says what it is ("4 × 8", "14.5 kg", stopwatch + "3 × 0:45"). Sized for "⏱ 3 × 0:45"
+// and "14,5 kg" at 360 dp; longer values (hours, "120,5 kg") shrink instead of being cut.
+private val SetsColumnWidth = 76.dp
+private val ColumnGap = 6.dp
+private val WeightColumnWidth = 64.dp
 private val ProgressionColumnWidth = 48.dp
 
-/** "EXERCISE · SETS · KG": small spaced labels over the columns (visual only). */
-@Composable
-internal fun ColumnsHeader(modifier: Modifier = Modifier) {
-    val style = AppTextStyles.overline
-    val color = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 4.dp, top = 20.dp, bottom = 4.dp)
-            // Each row already says what its numbers are.
-            .clearAndSetSemantics { },
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        Text(stringResource(Res.string.routines_col_exercise).uppercase(), style = style, color = color, modifier = Modifier.weight(1f))
-        // Fixed-width columns: the labels shrink instead of being cut at large font scales.
-        val autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp)
-        Text(
-            stringResource(Res.string.routines_col_sets).uppercase(),
-            style = style,
-            color = color,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            softWrap = false,
-            autoSize = autoSize,
-            modifier = Modifier.width(SetsColumnWidth),
-        )
-        Text(
-            stringResource(Res.string.unit_kg).uppercase(),
-            style = style,
-            color = color,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            softWrap = false,
-            autoSize = autoSize,
-            modifier = Modifier.width(WeightColumnWidth),
-        )
-        Spacer(Modifier.width(ProgressionColumnWidth))
-    }
-}
+/** Text of the weight cell: "14,5 kg" with the in-app decimal separator, empty without a weight. */
+internal fun weightCellText(weightHalfKg: Int?, weightFormat: WeightFormat): String =
+    weightHalfKg?.let(weightFormat::withUnit).orEmpty()
 
 /**
- * One exercise of the Routines tab. The kinds share the columns of [ColumnsHeader]:
- * - Reps: name (+ description, + "Next 16 · Apply") | sets×reps | kg | A/R;
- * - Timed: name (+ description, + "▶ Start") | "3 × 0:45" | — | A/R;
+ * One exercise of the Routines tab. No column header: every value says what it is, and the
+ * fixed-width columns keep them aligned from row to row.
+ * - Reps: name (+ description, + "Next 16 · Apply") | "4 × 8" | "14.5 kg" (empty without weight) | A/R;
+ * - Timed: name (+ description, + "▶ Start") | stopwatch + "3 × 0:45" or "20:00" | (empty) | A/R;
  * - Workout (linked timer): name + compact summary | total duration | ▶ (in the A/R column).
  *
  * The ▶ of a timed exercise sits under the name, like "Apply", instead of a fifth column: the
@@ -368,16 +341,16 @@ internal fun ExerciseRow(
 
 @Composable
 private fun RepsColumns(item: ExerciseItem.Reps, weightFormat: WeightFormat, onToggleProgression: () -> Unit) {
-    val spoken = listOfNotNull(
+    // "4 sets of 8 reps, 14.5 kg" / "4 serie da 8 ripetizioni, 14,5 kg".
+    val spoken = stringResource(
+        Res.string.a11y_sets_of,
         pluralStringResource(Res.plurals.a11y_sets, item.sets, item.sets),
         pluralStringResource(Res.plurals.a11y_reps, item.reps, item.reps),
-        item.weightHalfKg?.let(weightFormat::withUnit) ?: stringResource(Res.string.a11y_no_weight),
-    ).joinToString(", ")
+    ) + ", " + (item.weightHalfKg?.let(weightFormat::withUnit) ?: stringResource(Res.string.a11y_no_weight))
     Row(verticalAlignment = Alignment.Top) {
         ValueColumns(
-            setsText = stringResource(Res.string.exercise_sets_reps, item.sets, item.reps),
-            // Weight without unit (the column header says kg); a dash for bodyweight.
-            weightText = item.weightHalfKg?.let(weightFormat::number),
+            setsText = repsSummary(item.sets, item.reps),
+            weightText = weightCellText(item.weightHalfKg, weightFormat),
             spoken = spoken,
         )
         ProgressionToggle(
@@ -394,21 +367,18 @@ private fun RepsColumns(item: ExerciseItem.Reps, weightFormat: WeightFormat, onT
     }
 }
 
-/** "20:00" or "3 × 0:45" in the sets column, a dash for the weight, A/R as a reminder. */
+/** Stopwatch + "20:00" or "3 × 0:45" in the sets column, no weight, A/R as a reminder. */
 @Composable
 private fun TimedColumns(item: ExerciseItem.Timed, onToggleProgression: () -> Unit) {
-    val duration = formatSeconds(item.durationSeconds)
-    val spoken = listOf(
-        if (item.sets > 1) {
-            pluralStringResource(Res.plurals.a11y_sets, item.sets, item.sets) + ", " +
-                stringResource(Res.string.a11y_timed_each, duration)
-        } else {
-            duration
-        },
-        stringResource(Res.string.a11y_no_weight),
-    ).joinToString(", ")
+    // "3 sets of 45 seconds" / "3 serie da 45 secondi"; a single set: "20 minutes".
+    val duration = spokenDuration(item.durationSeconds)
+    val spoken = if (item.sets > 1) {
+        stringResource(Res.string.a11y_sets_of, pluralStringResource(Res.plurals.a11y_sets, item.sets, item.sets), duration)
+    } else {
+        duration
+    }
     Row(verticalAlignment = Alignment.Top) {
-        ValueColumns(setsText = item.summary, weightText = null, spoken = spoken)
+        ValueColumns(setsText = item.summary, weightText = "", spoken = spoken, timed = true)
         ProgressionToggle(
             exerciseName = item.name,
             progression = item.progression,
@@ -425,31 +395,59 @@ private fun TimedColumns(item: ExerciseItem.Timed, onToggleProgression: () -> Un
     }
 }
 
-/** Sets and kg columns (fixed widths); [weightText] `null` shows a dash. */
+/** "1 hour 30 minutes", "45 seconds" for screen readers (zero parts left out). */
 @Composable
-private fun ValueColumns(setsText: String, weightText: String?, spoken: String) {
+private fun spokenDuration(seconds: Int): String {
+    val parts = durationParts(seconds)
+    return listOfNotNull(
+        parts.hours.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.a11y_hours, it, it) },
+        parts.minutes.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.a11y_minutes, it, it) },
+        parts.seconds.takeIf { it > 0 || seconds <= 0 }?.let { pluralStringResource(Res.plurals.a11y_seconds, it, it) },
+    ).joinToString(" ")
+}
+
+/**
+ * Sets and weight columns (fixed widths, values aligned to the end). [timed] puts the stopwatch
+ * icon before the sets value. An empty [weightText] leaves the cell empty.
+ */
+@Composable
+private fun ValueColumns(setsText: String, weightText: String, spoken: String, timed: Boolean = false) {
     val numberStyle = AppTextStyles.numberSmall
-    // Values shrink rather than wrap (large font scale) so the columns stay aligned.
-    val autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = numberStyle.fontSize)
+    val color = MaterialTheme.colorScheme.onSurface
+    // Values shrink rather than wrap or get cut (large font scale, hours, heavy weights), so the
+    // columns stay aligned.
+    val autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = numberStyle.fontSize, stepSize = 0.5.sp)
     Row(Modifier.clearAndSetSemantics { contentDescription = spoken }) {
+        Row(
+            modifier = Modifier.width(SetsColumnWidth).height(with(LocalDensity.current) { numberStyle.lineHeight.toDp() }),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (timed) {
+                Icon(
+                    painterResource(Res.drawable.ic_timer),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(3.dp))
+            }
+            Text(
+                text = setsText,
+                style = numberStyle,
+                color = color,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                softWrap = false,
+                autoSize = autoSize,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+        }
+        Spacer(Modifier.width(ColumnGap))
         Text(
-            text = setsText,
+            text = weightText,
             style = numberStyle,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            softWrap = false,
-            autoSize = autoSize,
-            modifier = Modifier.width(SetsColumnWidth),
-        )
-        Text(
-            text = weightText ?: "—",
-            style = numberStyle,
-            color = if (weightText != null) {
-                MaterialTheme.colorScheme.onSurface
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
+            color = color,
             textAlign = TextAlign.End,
             maxLines = 1,
             softWrap = false,
@@ -649,6 +647,7 @@ private fun ProgressionToggle(
 }
 
 /** "Next 16 · Apply": the weight after the increase and a text action (48 dp target). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NextWeightLine(
     exerciseName: String,
@@ -656,9 +655,13 @@ private fun NextWeightLine(
     nextWeightSpoken: String,
     onApply: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    // A flow row: when the name column is narrow (360 dp, large font scale) "Apply" moves to the
+    // next line as a whole instead of wrapping letter by letter.
+    FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
         Text(
             text = stringResource(Res.string.exercise_next_short, nextWeight) + " ·",
+            maxLines = 1,
+            softWrap = false,
             style = MaterialTheme.typography.titleSmall.copy(fontFamily = CondensedFontFamily, fontSize = 17.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.clearAndSetSemantics { },
@@ -677,6 +680,8 @@ private fun NextWeightLine(
                 text = stringResource(Res.string.action_apply),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                softWrap = false,
                 modifier = Modifier.clearAndSetSemantics { },
             )
         }

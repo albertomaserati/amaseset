@@ -71,4 +71,14 @@ class TimedExerciseTest {
         assertEquals("3 × 0:45", timedSummary(sets = 3, durationSeconds = 45))
         assertEquals("2 × 1:00:00", timedSummary(sets = 2, durationSeconds = 3600))
     }
+
+    @Test
+    fun repetitionSummaryAndSpokenDurationParts() {
+        assertEquals("4 × 8", repsSummary(4, 8))
+        assertEquals("20 × 100", repsSummary(20, 100))
+        assertEquals(DurationParts(0, 0, 45), durationParts(45))
+        assertEquals(DurationParts(0, 20, 0), durationParts(1200))
+        assertEquals(DurationParts(1, 30, 5), durationParts(5405))
+        assertEquals(DurationParts(0, 0, 0), durationParts(-3))
+    }
 }

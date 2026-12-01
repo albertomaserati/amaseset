@@ -8,7 +8,7 @@ in the [`shared`](./shared/src) module, and the platform apps are thin entry poi
 
 | Home | Workout editor | Run screen | Routines |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/home.png" alt="Home with the quick start row and two saved workouts" width="200"> | <img src="docs/screenshots/editor.png" alt="Workout editor in simple mode" width="200"> | <img src="docs/screenshots/run.png" alt="Run screen during a work phase, on the full phase color" width="200"> | <img src="docs/screenshots/routines.png" alt="Routines tab with exercises in columns, one ready to increase its weight, a timed plank and a linked Tabata workout" width="200"> |
+| <img src="docs/screenshots/home.png" alt="Home with the quick start row and two saved workouts" width="200"> | <img src="docs/screenshots/editor.png" alt="Workout editor in simple mode" width="200"> | <img src="docs/screenshots/run.png" alt="Run screen during a work phase, on the full phase color" width="200"> | <img src="docs/screenshots/routines.png" alt="Routines tab with exercises showing sets × reps and weight in kg, one ready to increase its weight, a bodyweight exercise, a timed plank and a linked Tabata workout" width="200"> |
 
 ## Stack
 
@@ -42,10 +42,10 @@ The run screen uses MVI because a running workout is a state machine with a pure
 - **Routines** ("Schede", second tab of the bottom bar, next to **HIIT**): gym routines, independent from the HIIT workouts, to check and update
   while training. Up to 20 routines with unique names, up to 50 exercises each. Each exercise has name, optional
   description, sets × reps, an optional weight (half-kilo steps, same for every set) and what to do next time:
-  **Increase** (with an increment, default 2 kg) or **Repeat**. Exercises are shown as aligned columns (sets × reps, kg, A/R);
+  **Increase** (with an increment, default 2 kg) or **Repeat**. Exercises are shown as aligned values that say what they are ("4 × 8", "14.5 kg", A/R), without a column header;
   the A/R circle toggles with a tap; for Increase, "Next 16 · **Apply**" updates the weight and switches back to Repeat,
   with Undo. A reorder mode moves exercises up and down.
-  Besides sets × reps, an exercise can be **timed** (sets of a fixed duration up to 3:00:00, rest between sets,
+  Besides sets × reps, an exercise can be **timed** (shown with a stopwatch, "⏱ 3 × 0:45"; sets of a fixed duration up to 3:00:00, rest between sets,
   3 s of preparation by default; A/R is just a reminder to increase the time) or **HIIT**: a link to one of the
   saved HIIT workouts, which follows its changes. Both start from the routine with ▶ on the usual run screen; a linked
   workout counts as a use. Deleting a workout from the Home says in how many routines it is used,
