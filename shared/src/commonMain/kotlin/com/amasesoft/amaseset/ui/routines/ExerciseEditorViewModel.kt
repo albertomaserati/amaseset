@@ -156,6 +156,13 @@ class ExerciseEditorViewModel(
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ExerciseEditorUiState(isNew = exerciseId == null))
+
+    /**
+     * Exercise written by this editor: [exerciseId], or the id of the exercise created by the
+     * first successful save. Saving again (a second tap while the screen is closing, or after
+     * the Close was dropped because the app was in background) updates it, never adds a copy.
+     */
+    private var savedExerciseId: Long? = exerciseId
     val state: StateFlow<ExerciseEditorUiState> = _state.asStateFlow()
 
     private val _events = Channel<ExerciseEditorEvent>(Channel.BUFFERED)
@@ -261,19 +268,22 @@ class ExerciseEditorViewModel(
         }
         _state.value = current.copy(isSaving = true)
         viewModelScope.launch {
+            val id = savedExerciseId
             val result = try {
-                if (exerciseId == null) {
+                if (id == null) {
                     repository.addExercise(routineId, current.draft.toExercise(0))
                 } else {
-                    repository.updateExercise(current.draft.toExercise(exerciseId))
+                    repository.updateExercise(current.draft.toExercise(id))
                 }
             } catch (_: IOException) {
                 null
+            } finally {
+                _state.update { it.copy(isSaving = false) }
             }
-            _state.update { it.copy(isSaving = false) }
             when (result) {
                 null -> _events.send(ExerciseEditorEvent.StorageError)
                 is GymResult.Saved -> {
+                    savedExerciseId = result.id
                     _state.update { it.copy(savedDraft = current.draft) }
                     _events.send(ExerciseEditorEvent.Close)
                 }

@@ -73,6 +73,25 @@ class ExerciseEditorViewModelTest {
     }
 
     @Test
+    fun savingANewExerciseTwiceDoesNotAddACopy() = runTest(dispatcher) {
+        val repo = FakeGymRepository(store)
+        val vm = ExerciseEditorViewModel(routineId = 1, exerciseId = null, repository = repo, workoutRepository = FakeWorkoutRepository())
+        val events = mutableListOf<ExerciseEditorEvent>()
+        backgroundScope.launch { vm.events.collect { events += it } }
+
+        vm.setName("Rematore")
+        vm.save()
+        // Second tap while the screen is closing (or after a dropped Close): an update, not a new exercise.
+        vm.setReps(10)
+        vm.save()
+
+        val exercises = repo.state.value.routines.single().exercises
+        assertEquals(listOf("Panca", "Rematore"), exercises.map { it.name })
+        assertEquals(10, exercises.last().reps)
+        assertEquals(listOf<ExerciseEditorEvent>(ExerciseEditorEvent.Close, ExerciseEditorEvent.Close), events)
+    }
+
+    @Test
     fun weightCanBeRemovedAndIsRememberedWhileOff() = runTest(dispatcher) {
         val repo = FakeGymRepository(store)
         val vm = ExerciseEditorViewModel(1, 2, repo, FakeWorkoutRepository())
