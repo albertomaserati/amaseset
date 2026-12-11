@@ -56,7 +56,7 @@ The run screen uses MVI because a running workout is a state machine with a pure
 - **Languages**: Italian and English, switchable inside the app (or following the system).
 - **Theme**: light, dark or system.
 - **About** section in the settings with the app version and a link to the developer website.
-- App icon (stopwatch with lightning bolt) and splash screen on both platforms.
+- App icon (a kettlebell with a stopwatch face) and splash screen on both platforms.
 - Numbers and a few titles use **Barlow Condensed** (SIL Open Font License 1.1, see
   [`docs/licenses/BarlowCondensed-OFL.txt`](./docs/licenses/BarlowCondensed-OFL.txt)).
 

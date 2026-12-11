@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_green">#FF62A450</color>
-    <color name="brand_coral">#FFFF7A59</color>
+    <!-- App icon and splash screen (logo colors, see shared theme/Colors.kt). -->
     <color name="brand_teal">#FF2A6867</color>
+    <color name="brand_navy">#FF17365D</color>
 </resources>
