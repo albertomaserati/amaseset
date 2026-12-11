@@ -66,7 +66,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import com.amasesoft.amaseset.resources.Res
 import com.amasesoft.amaseset.resources.about_developed_by
+import com.amasesoft.amaseset.resources.about_open_privacy_policy
 import com.amasesoft.amaseset.resources.about_open_website
+import com.amasesoft.amaseset.resources.about_privacy_policy
 import com.amasesoft.amaseset.resources.about_version
 import com.amasesoft.amaseset.resources.action_back
 import com.amasesoft.amaseset.resources.app_name
@@ -224,6 +226,9 @@ private fun SwitchRow(title: String, hint: String, checked: Boolean, onCheckedCh
 /** Developer website opened from Settings > About. */
 private const val DEVELOPER_WEBSITE = "https://www.albertomaserati.com"
 
+/** Privacy policy (GitHub Pages from `docs/`, custom domain in `docs/CNAME`), required by the stores. */
+private const val PRIVACY_POLICY_URL = "https://amaseset.albertomaserati.com/privacy/"
+
 @Composable
 private fun AboutSection(appVersion: AppVersion) {
     val uriHandler = LocalUriHandler.current
@@ -272,6 +277,31 @@ private fun AboutSection(appVersion: AppVersion) {
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
+            Spacer(Modifier.width(16.dp))
+            Icon(
+                painterResource(Res.drawable.ic_open_in_new),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .clickable(
+                    onClickLabel = stringResource(Res.string.about_open_privacy_policy),
+                    role = Role.Button,
+                    onClick = { runCatching { uriHandler.openUri(PRIVACY_POLICY_URL) } },
+                )
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(Res.string.about_privacy_policy),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
             Spacer(Modifier.width(16.dp))
             Icon(
                 painterResource(Res.drawable.ic_open_in_new),

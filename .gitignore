@@ -5,6 +5,10 @@
 xcuserdata
 !src/**/build/
 local.properties
+# Play upload key and its passwords
+keystore.properties
+*.jks
+*.keystore
 .idea
 .DS_Store
 captures

@@ -111,6 +111,8 @@
     <string name="about_version">Version %1$s (%2$s)</string>
     <string name="about_developed_by">Developed by Alberto Maserati</string>
     <string name="about_open_website">Open website</string>
+    <string name="about_privacy_policy">Privacy policy</string>
+    <string name="about_open_privacy_policy">Open privacy policy</string>
     <string name="language_system">System default</string>
     <string name="language_italian">Italiano</string>
     <string name="language_english">English</string>

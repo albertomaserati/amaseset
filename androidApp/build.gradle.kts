@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -20,6 +21,17 @@ dependencies {
     debugImplementation(libs.compose.uiTooling)
 }
 
+// Upload key for Google Play, read from keystore.properties in the project root (not in git):
+//   storeFile=/absolute/path/amaseset-upload.jks
+//   storePassword=...
+//   keyAlias=upload
+//   keyPassword=...
+// Without the file the release build is left unsigned (debug builds are not affected).
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use(::load)
+}
+
 android {
     namespace = "com.amasesoft.amaseset"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -36,8 +48,19 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    signingConfigs {
+        if (!keystoreProperties.isEmpty) {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
