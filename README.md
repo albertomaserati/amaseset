@@ -8,7 +8,7 @@ in the [`shared`](./shared/src) module, and the platform apps are thin entry poi
 
 | Home | Workout editor | Run screen | Routines |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/home.png" alt="Home with the quick start row and two saved workouts" width="200"> | <img src="docs/screenshots/editor.png" alt="Workout editor in simple mode" width="200"> | <img src="docs/screenshots/run.png" alt="Run screen during a work phase, on the full phase color" width="200"> | <img src="docs/screenshots/routines.png" alt="Routines tab with exercises showing sets × reps and weight in kg, one ready to increase its weight, a bodyweight exercise, a timed plank and a linked Tabata workout" width="200"> |
+| <img src="docs/screenshots/home.png" alt="Home with the quick start row and four saved workouts" width="200"> | <img src="docs/screenshots/editor.png" alt="Workout editor in advanced mode, with a name and times for each cycle" width="200"> | <img src="docs/screenshots/run.png" alt="Run screen during a work phase, on the full phase color" width="200"> | <img src="docs/screenshots/routines.png" alt="Routines tab with exercises showing sets × reps and weight in kg, one ready to increase its weight, bodyweight push-ups, a timed plank and a linked Tabata workout" width="200"> |
 
 ## Stack
 
@@ -104,6 +104,7 @@ Tests live in `shared/src/commonTest` and run on both platforms:
 - [`iosApp`](./iosApp) – UIKit entry point (scene delegate + root view controller) hosting the Compose UI, app icon and launch screen.
 - [`design/icon`](./design/icon) – source SVGs of the app icon. If they change, regenerate the iOS PNGs and update the
   Android vector drawables (`androidApp/src/main/res/drawable/ic_launcher_*.xml`) by hand.
+- [`design/store`](./design/store) – Play Store feature graphic and screenshots, in Italian (`it`) and English (`en`).
 
 Dependency versions are centralized in [`gradle/libs.versions.toml`](./gradle/libs.versions.toml).
 
